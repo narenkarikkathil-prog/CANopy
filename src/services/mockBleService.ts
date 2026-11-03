@@ -191,7 +191,7 @@ export class MockBLEService {
     } else if (nameLower.includes('current') || nameLower.includes('amp')) {
       // High voltage battery current: -20A regen to +60A discharge
       simValue = -10 + 45 * Math.sin(this.tickCount * 0.1);
-    } else if (nameLower.includes('accelerator') || nameLower.includes('pedal') || pidLower === '0111') {
+    } else if (nameLower.includes('accelerator') || (nameLower.includes('pedal') && !nameLower.includes('brake')) || pidLower === '0111') {
       // Accelerator pedal / throttle position: 0% to 75%
       const pedal = Math.max(0, 25 + 35 * Math.sin(this.tickCount * 0.12));
       simValue = Math.round(pedal);
@@ -199,6 +199,19 @@ export class MockBLEService {
       // Brake hydraulic pressure: 0 to 120 kPa (peaks during braking)
       const brk = Math.max(0, 45 * Math.sin(this.tickCount * 0.08 + Math.PI));
       simValue = Math.round(brk);
+    } else if (
+      nameLower.includes('brake') &&
+      (nameLower.includes('pedal') ||
+        nameLower.includes('switch') ||
+        nameLower.includes('state') ||
+        nameLower.includes('status') ||
+        cmdIdLower.includes('brake_pedal') ||
+        cmdIdLower.includes('brake_state') ||
+        cmdIdLower.includes('parking_brake'))
+    ) {
+      // Brake pedal state / switch: 1 (pressed) during deceleration in drive cycle, 0 (released) otherwise
+      const brk = Math.sin(this.tickCount * 0.08 + Math.PI);
+      simValue = brk > 0.3 ? 1 : 0;
     } else if (nameLower.includes('parking brake')) {
       // Parking brake: 0 (released) while vehicle is operating
       simValue = 0;

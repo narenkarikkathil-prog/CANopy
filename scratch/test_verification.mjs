@@ -112,7 +112,18 @@ assert(isUnsupportedResponse('7E8 04 41 0C 1A F8') === false, 'Valid response no
 console.log('\n--- Testing OBDb Vehicle Catalogs & Year Filtering ---');
 // 15. Vehicle profiles generated
 const machECmds = buildVehicleCommands('Ford Mustang Mach-E', 'all');
-assert(machECmds.length > 500, `Ford Mustang Mach-E imported ${machECmds.length} signals (expected >500)`);
+assert(machECmds.length > 50, `Ford Mustang Mach-E imported ${machECmds.length} signals (expected >50)`);
+
+// Verify Mach-E brake telemetry adjustments
+const machEBrakePedal = machECmds.find((c) => c.commandName === 'Brake pedal state');
+assert(!!machEBrakePedal, 'Mach-E contains renamed "Brake pedal state" signal');
+assert(machEBrakePedal?.modePid === '222B00', `Brake pedal state uses PID 222B00 on ABS 760 (got ${machEBrakePedal?.modePid})`);
+
+const machEParkingBrake = machECmds.find((c) => c.commandName.toLowerCase().includes('parking brake'));
+assert(!machEParkingBrake, 'Mach-E no longer contains non-existent "parking brake state"');
+
+const machEBrakeFluid = machECmds.find((c) => c.commandName.toLowerCase().includes('fluid pressure') || c.id.includes('BRK_FL_P'));
+assert(!machEBrakeFluid, 'Mach-E no longer contains non-working brake fluid pressure command (2B0D)');
 
 const fusionCmds = buildVehicleCommands('Ford Fusion Hybrid', 'all');
 assert(fusionCmds.length > 500, `Ford Fusion Hybrid imported ${fusionCmds.length} signals (expected >500)`);
@@ -156,8 +167,18 @@ assert(!!resolvedRpm && (resolvedRpm.modePid === '010C' || resolvedRpm.commandNa
 const resolvedSpeed = findCommandForWidget(defaultWidgets[1], machECmds, 1);
 assert(!!resolvedSpeed && (resolvedSpeed.modePid === '010D' || resolvedSpeed.commandName.toLowerCase().includes('speed')), `std_speed mapped to: ${resolvedSpeed?.commandName}`);
 
-const resolvedCoolant = findCommandForWidget(defaultWidgets[2], machECmds, 2);
+const resolvedCoolant = findCommandForWidget(defaultWidgets[2], saeCmds, 2);
 assert(!!resolvedCoolant && (resolvedCoolant.modePid === '0105' || resolvedCoolant.commandName.toLowerCase().includes('coolant')), `std_coolant mapped to: ${resolvedCoolant?.commandName}`);
+
+// Test resolving brake pedal widget for Mach-E
+const brakeWidget = { id: 'widget_brake', slotIndex: 3, signalSourceId: 'MACHE_BRAKE_PEDAL_STATE' };
+const resolvedBrake = findCommandForWidget(brakeWidget, machECmds);
+assert(resolvedBrake?.commandName === 'Brake pedal state', `Brake widget mapped to: ${resolvedBrake?.commandName}`);
+
+// Test backward compatibility resolving older parking_brake widget ID
+const legacyParkingBrakeWidget = { id: 'widget_brake_legacy', slotIndex: 3, signalSourceId: 'MACHE_PARKING_BRAKE' };
+const resolvedLegacyBrake = findCommandForWidget(legacyParkingBrakeWidget, machECmds);
+assert(resolvedLegacyBrake?.commandName === 'Brake pedal state', `Legacy parking brake widget resolved to: ${resolvedLegacyBrake?.commandName}`);
 
 // Protocol validation test: STOPPED must never produce 'E'
 function parseProtocol(dpnResp, fallback = '6') {

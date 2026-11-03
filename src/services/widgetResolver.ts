@@ -114,21 +114,22 @@ export function findCommandForWidget(
     if (voltMatch) return voltMatch;
   }
 
-  if (rawSig.includes('throttle') || rawSig.includes('pedal') || rawSig.includes('accel')) {
+  if (rawSig.includes('throttle') || (rawSig.includes('pedal') && !rawSig.includes('brake')) || rawSig.includes('accel')) {
     const pedalMatch = availableCommands.find(
       (c) =>
         c.id.includes('ACC_POS') ||
         c.id.includes('ACCEL') ||
         c.commandName.toLowerCase().includes('accelerator') ||
-        c.commandName.toLowerCase().includes('pedal') ||
+        (c.commandName.toLowerCase().includes('pedal') && !c.commandName.toLowerCase().includes('brake')) ||
         (!isEv && (c.modePid === '0111' || c.commandName.toLowerCase().includes('throttle')))
     );
     if (pedalMatch) return pedalMatch;
   }
 
-  if (rawSig.includes('brake') || rawSig.includes('brk')) {
+  if (rawSig.includes('brake') || rawSig.includes('brk') || rawSig.includes('parking_brake')) {
     const brakeMatch = availableCommands.find(
       (c) =>
+        c.id.includes('BRAKE') ||
         c.id.includes('BRK') ||
         c.commandName.toLowerCase().includes('brake') ||
         c.id.includes('PARKING_BRAKE')

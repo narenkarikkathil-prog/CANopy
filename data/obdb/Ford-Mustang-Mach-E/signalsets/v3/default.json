@@ -58,11 +58,7 @@
   ]},
 { "hdr": "760", "rax": "768", "cmd": {"22": "2B00"}, "freq": 3, "dbgfilter": { "from": 2026 },
   "signals": [
-    {"id": "MACHE_PARKING_BRAKE", "path": "Brakes", "fmt": { "len": 1, "max": 1, "unit": "offon" }, "name": "Parking brake state"}
-  ]},
-{ "hdr": "760", "rax": "768", "cmd": {"22": "2B0D"}, "freq": 1, "dbgfilter": { "from": 2026 },
-  "signals": [
-    {"id": "MACHE_BRK_FL_P", "path": "Brakes", "fmt": { "len": 8, "max": 255, "unit": "kilopascal" }, "name": "Brake hydraulic fluid pressure", "suggestedMetric": "brakePressure"}
+    {"id": "MACHE_BRAKE_PEDAL_STATE", "path": "Brakes", "fmt": { "len": 1, "max": 1, "unit": "offon" }, "name": "Brake pedal state", "suggestedMetric": "brakePedalState", "description": "Measures whether the brake pedal is pressed (1) or released (0)."}
   ]},
 { "hdr": "760", "rax": "768", "cmd": {"22": "DD01"}, "freq": 5, "dbgfilter": { "from": 2026 },
   "signals": [
