@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { downloadCSV } from '../../services/telemetryRecorder';
 import {
   IconDownload,
   IconHelpCircle,
@@ -32,15 +33,7 @@ export const HelpView: React.FC = () => {
       'Standard OBD-II (J1979 only),Control Module Voltage,7E0,0142,((A*256)+B)/1000,V,0,18',
     ].join('\n');
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', 'canopy_template.csv');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    void downloadCSV(csvContent, 'canopy_template.csv');
   };
 
   return (

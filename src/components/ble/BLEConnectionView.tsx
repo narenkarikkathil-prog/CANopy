@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useBLE } from '../../context/BLEContext';
+import { isCapacitorIOS } from '../../services/platform';
 import { ATConsole } from './ATConsole';
 import type { ConnectionMode } from '../../types/ble';
 import {
@@ -49,7 +50,10 @@ export const BLEConnectionView: React.FC<BLEConnectionViewProps> = () => {
     lastBenchmark,
   } = useBLE();
 
+  const nativeIOS = isCapacitorIOS();
+
   const [selectedMode, setSelectedModeState] = useState<ConnectionMode>(() => {
+    if (nativeIOS) return 'ble';
     if (typeof localStorage !== 'undefined') {
       const saved = localStorage.getItem('obd_connection_mode') as ConnectionMode;
       if (saved && (saved === 'ble' || saved === 'classic' || saved === 'usb')) return saved;
@@ -140,7 +144,9 @@ export const BLEConnectionView: React.FC<BLEConnectionViewProps> = () => {
             <div>
               <h2 className="section-title serif-heading">OBD-II Connection</h2>
               <p className="section-subtitle">
-                Connect via BLE, BT, or USB
+                {nativeIOS
+                  ? 'Connect wirelessly via iOS CoreBluetooth (BLE)'
+                  : 'Connect via BLE, BT, or USB'}
               </p>
             </div>
           </div>
@@ -198,35 +204,37 @@ export const BLEConnectionView: React.FC<BLEConnectionViewProps> = () => {
         {/* Connection Action Controls */}
         {status === 'disconnected' ? (
           <div className="connection-selector-panel">
-            <div className="connection-toggle-row">
-              <span className="connection-toggle-label">Mode:</span>
-              <div className="segmented-control connection-mode-segmented">
-                <button
-                  type="button"
-                  className={selectedMode === 'ble' ? 'active' : ''}
-                  onClick={() => setSelectedMode('ble')}
-                >
-                  <IconBluetooth size={15} style={{ marginRight: 6 }} />
-                  BLE
-                </button>
-                <button
-                  type="button"
-                  className={selectedMode === 'classic' ? 'active' : ''}
-                  onClick={() => setSelectedMode('classic')}
-                >
-                  <IconPlugConnected size={15} style={{ marginRight: 6 }} />
-                  BT
-                </button>
-                <button
-                  type="button"
-                  className={selectedMode === 'usb' ? 'active' : ''}
-                  onClick={() => setSelectedMode('usb')}
-                >
-                  <IconDeviceUsb size={15} style={{ marginRight: 6 }} />
-                  USB
-                </button>
+            {!nativeIOS && (
+              <div className="connection-toggle-row">
+                <span className="connection-toggle-label">Mode:</span>
+                <div className="segmented-control connection-mode-segmented">
+                  <button
+                    type="button"
+                    className={selectedMode === 'ble' ? 'active' : ''}
+                    onClick={() => setSelectedMode('ble')}
+                  >
+                    <IconBluetooth size={15} style={{ marginRight: 6 }} />
+                    BLE
+                  </button>
+                  <button
+                    type="button"
+                    className={selectedMode === 'classic' ? 'active' : ''}
+                    onClick={() => setSelectedMode('classic')}
+                  >
+                    <IconPlugConnected size={15} style={{ marginRight: 6 }} />
+                    BT
+                  </button>
+                  <button
+                    type="button"
+                    className={selectedMode === 'usb' ? 'active' : ''}
+                    onClick={() => setSelectedMode('usb')}
+                  >
+                    <IconDeviceUsb size={15} style={{ marginRight: 6 }} />
+                    USB
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="connection-action-box">
               <div className="connection-buttons-group">

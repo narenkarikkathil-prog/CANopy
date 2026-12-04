@@ -57,6 +57,8 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
 
@@ -278,35 +280,52 @@ input::placeholder, textarea::placeholder {
 }
 
 @media (max-width: 639px) {
+  .canopy-app-layout::after {
+    content: '';
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(88px + env(safe-area-inset-bottom));
+    background: linear-gradient(
+      to top,
+      rgba(250, 249, 246, 0.98) 0%,
+      rgba(250, 249, 246, 0.88) 55%,
+      rgba(250, 249, 246, 0) 100%
+    );
+    pointer-events: none;
+    z-index: 90;
+  }
+
   .canopy-main-wrapper {
     padding-bottom: 0;
   }
 
   .canopy-content-container {
-    padding: 14px 14px 105px 14px;
+    padding: 14px 14px calc(105px + env(safe-area-inset-bottom)) 14px;
   }
 }
 
 /* Bottom Nav: Floating White Bar (<640px) */
 .canopy-nav {
   position: fixed;
-  bottom: 16px;
+  bottom: max(14px, env(safe-area-inset-bottom));
   left: 12px;
   right: 12px;
   max-width: 440px;
   margin: 0 auto;
-  height: 60px;
-  background-color: var(--card);
+  height: 62px;
+  background-color: rgba(255, 255, 255, 0.92);
   border-radius: 999px;
   box-shadow: var(--shadow);
-  border: none;
+  border: 1px solid rgba(42, 36, 32, 0.07);
   display: flex;
   align-items: center;
   justify-content: space-around;
   z-index: 100;
-  padding: 4px 8px;
-  padding-bottom: max(4px, env(safe-area-inset-bottom));
-  backdrop-filter: blur(12px);
+  padding: 5px 6px;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
 
 .nav-brand {
@@ -478,7 +497,7 @@ input::placeholder, textarea::placeholder {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 28px;
+  padding: calc(16px + env(safe-area-inset-top)) 28px 16px 28px;
   background-color: var(--bg);
   gap: 16px;
 }
@@ -517,7 +536,11 @@ input::placeholder, textarea::placeholder {
       "selectors selectors";
     row-gap: 8px;
     column-gap: 8px;
-    padding: 12px 14px 10px 14px;
+    padding: max(12px, calc(env(safe-area-inset-top) + 6px)) 14px 10px 14px;
+    background-color: rgba(250, 249, 246, 0.92);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(42, 36, 32, 0.05);
   }
 
   .header-left {
@@ -3985,4 +4008,131 @@ input::placeholder, textarea::placeholder {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted);
+}
+
+/* ==========================================================================
+   PLATFORM-SPECIFIC OPTIMIZATIONS (iOS Native & Windows Electron)
+   ========================================================================== */
+
+html.platform-ios body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html.platform-ios input,
+html.platform-ios textarea,
+html.platform-ios select,
+html.platform-ios pre,
+html.platform-ios code,
+html.platform-ios .at-console-log {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html.platform-ios .btn {
+  min-height: 44px;
+}
+
+html.platform-ios .nav-item:active,
+html.platform-ios .btn:active {
+  transform: scale(0.97);
+  transition: transform 0.08s ease;
+}
+
+html.platform-electron :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Electron Hardware Device Picker Modal */
+.electron-picker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(42, 36, 32, 0.42);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.electron-picker-modal {
+  width: 100%;
+  max-width: 440px;
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(42, 36, 32, 0.22);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.electron-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.electron-picker-title {
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.electron-picker-subtitle {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.electron-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.electron-picker-item {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--track);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.electron-picker-item:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.electron-picker-item-name {
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.electron-picker-item-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.electron-picker-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  border: 1px dashed var(--track);
+  border-radius: 14px;
 }

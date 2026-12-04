@@ -1,0 +1,35 @@
+name: Build Windows Desktop App (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets and Windows .exe
+        run: npm run win:build -- --publish never
+
+      - name: Upload Windows .exe installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: CANopy-Windows-Setup
+          path: |
+            release/*.exe
+            release/*.blockmap
+          if-no-files-found: error

@@ -1,4 +1,7 @@
 import type { OBDCommand } from '../types/telemetry';
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import { isCapacitorIOS } from './platform';
 
 export interface TelemetrySample {
   timestamp: number;       // Epoch milliseconds
@@ -110,9 +113,30 @@ export function generateTelemetryCSV(
 }
 
 /**
- * Triggers a browser file download of the CSV content.
+ * Triggers a CSV export:
+ * - On iOS (Capacitor), writes to Cache and opens the native iOS Share Sheet.
+ * - On Web & Electron, triggers a standard download.
  */
-export function downloadCSV(csvContent: string, filename: string): void {
+export async function downloadCSV(csvContent: string, filename: string): Promise<void> {
+  if (isCapacitorIOS()) {
+    try {
+      const result = await Filesystem.writeFile({
+        path: filename,
+        data: csvContent,
+        directory: Directory.Cache,
+        encoding: Encoding.UTF8,
+      });
+      await Share.share({
+        title: filename,
+        url: result.uri,
+        dialogTitle: 'Export CANopy CSV',
+      });
+      return;
+    } catch (err) {
+      console.warn('Capacitor CSV share failed, falling back to browser download:', err);
+    }
+  }
+
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

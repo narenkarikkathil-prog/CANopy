@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { VehicleProvider } from './context/VehicleContext';
 import { WidgetProvider } from './context/WidgetContext';
 import { BLEProvider } from './context/BLEContext';
@@ -8,9 +8,15 @@ import { DashboardView } from './components/dashboard/DashboardView';
 import { CommandsView } from './components/commands/CommandsView';
 import { BLEConnectionView } from './components/ble/BLEConnectionView';
 import { HelpView } from './components/help/HelpView';
+import { ElectronDevicePicker } from './components/ble/ElectronDevicePicker';
+import { applyPlatformClass } from './services/platform';
 
 export const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+
+  useEffect(() => {
+    applyPlatformClass();
+  }, []);
 
   return (
     <div className="canopy-app-layout">
@@ -40,6 +46,7 @@ export const App: React.FC = () => {
       <WidgetProvider>
         <BLEProvider>
           <AppContent />
+          <ElectronDevicePicker />
         </BLEProvider>
       </WidgetProvider>
     </VehicleProvider>
