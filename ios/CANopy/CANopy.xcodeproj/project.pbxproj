@@ -1,0 +1,435 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		05C6818C811702C91BEF897B /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41D9245FAF0F8EB240D946DD /* RootTabView.swift */; };
+		0EEACB576E158B5D4B1B6A16 /* WidgetConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBA2BBB69B41C12260F8939D /* WidgetConfig.swift */; };
+		0F27E53B4E6D6C36DEF64913 /* BLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A845ED2D6A74D07739C8C70 /* BLEManager.swift */; };
+		11EE53418A48D40D85091931 /* ConnectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 152037293EFD7F90ABEF0801 /* ConnectionView.swift */; };
+		159A0CB08D15CA15E12EEEB6 /* CommandsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B66EBA90561E22AE5F4BF5 /* CommandsView.swift */; };
+		20553C282160506C2D9F14EA /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83171A56E131B622A9C9DA0D /* DashboardView.swift */; };
+		224D69E2F59C95A75C84CDB6 /* OBDbDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4EC0123655F144A10C6C9C4 /* OBDbDecoder.swift */; };
+		275BE1A96B0E665A41F004AE /* CSVSignalImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 767FB8D9E76FC65E84D0006A /* CSVSignalImporter.swift */; };
+		2F8040D098FBA41EEE25CD8E /* ELMClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F86C5B864FCDE253FFC3958E /* ELMClient.swift */; };
+		3583628C9BBF0BF8E787AB7F /* PersistenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B3D85C2C2571460D15077A0 /* PersistenceStore.swift */; };
+		4E5FFB34B9FC4DDB6A5755D5 /* SplashSwirlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFC354BED80EB4ACBC788EE3 /* SplashSwirlView.swift */; };
+		676E45E357D3872737078B5C /* FormulaEvaluator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9C48FAB900CB13698EA4A3 /* FormulaEvaluator.swift */; };
+		6ABA3BE0DF1814E7F5112984 /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A304EBB7ABCD3B5EC1BEDF /* WidgetStore.swift */; };
+		7033A1E21198DB72E202EF6D /* StatusToolbarItems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66968053458060DB98227D50 /* StatusToolbarItems.swift */; };
+		71919FCF46E36739BE8B9430 /* OnboardingTutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C228666FBF71CB26CC0DF577 /* OnboardingTutorialView.swift */; };
+		7609C3C12F1443372790EB87 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5B04B2273026590A440D27C9 /* Assets.xcassets */; };
+		78FC78DC7D69D124B7048529 /* CANopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 143D131B23D487471E240145 /* CANopyTests.swift */; };
+		8014641F1DE04CEF94C0C9DA /* BLETypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF8064D4E3A4955ACCE9B6D5 /* BLETypes.swift */; };
+		89341928FB4A0509F2AE95E9 /* SignalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24CB05D26A9F8B845E91849F /* SignalStore.swift */; };
+		8B7A9D53549D61F64BD5662E /* CustomCommandSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC484632D3134CD564BE708 /* CustomCommandSheet.swift */; };
+		8B93D00E493687C249467E7E /* MockOBDTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BCA6E85397FC62E3345AAFC /* MockOBDTransport.swift */; };
+		8CB2B0AED71A678171A419CF /* CANopyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84B5025DAF77DFF45BD350BD /* CANopyApp.swift */; };
+		99B0CECB0DACEE3BCFE75CC2 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 626230E8AC6AA92B753DBCCC /* Haptics.swift */; };
+		99E446B2660D79EF2A173807 /* TelemetryRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DA584AF29CA365E312CAB47 /* TelemetryRecorder.swift */; };
+		A3573A8900D0DA2D7D4FB51E /* AppearanceMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12FDAF0FF593BAABFD3DA7E7 /* AppearanceMode.swift */; };
+		A456B8CCAD002304B2FC70E6 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15130CA0289662C0043EE62F /* HelpView.swift */; };
+		A5BB6C286B9723310DB33FCA /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FAD3691A86F7C80ADF6E952 /* AppTheme.swift */; };
+		A6A06F2AC25E7511446F4912 /* obdb in Resources */ = {isa = PBXBuildFile; fileRef = 96A7AB3433958FCF2ED4A192 /* obdb */; };
+		A7E87E65B852F2D7FE71D16B /* OBDCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1428E45EF5BF9C071836EF37 /* OBDCommand.swift */; };
+		C23DCDF15045E4B83B2A94F9 /* WidgetTileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E7599F4BBDB52DF5927E2F /* WidgetTileView.swift */; };
+		C81C91EA7CCB6A14B028707B /* ATConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC559DC00AA2F441A5418CA6 /* ATConsoleView.swift */; };
+		E081902213DDB85E22554975 /* WidgetDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51916F8E7631F3652D400EC0 /* WidgetDetailSheet.swift */; };
+		ED38F4C78A57B9278D9E93D0 /* TelemetryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35688C539EB294C982C4FDE /* TelemetryEngine.swift */; };
+		FE10A11C8D8751C8B3279B29 /* CanopyLogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8866FE19AECE4F829C767B71 /* CanopyLogoView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D4FE505B6C598859FA54018A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 883900ECA40FAA54AA134E2F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B08FBE1227925FCE6ABA428C;
+			remoteInfo = CANopy;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		05E7599F4BBDB52DF5927E2F /* WidgetTileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetTileView.swift; path = Sources/Features/Dashboard/WidgetTileView.swift; sourceTree = "<group>"; };
+		12FDAF0FF593BAABFD3DA7E7 /* AppearanceMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppearanceMode.swift; path = Sources/Shared/AppearanceMode.swift; sourceTree = "<group>"; };
+		1428E45EF5BF9C071836EF37 /* OBDCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OBDCommand.swift; path = Sources/Models/OBDCommand.swift; sourceTree = "<group>"; };
+		143D131B23D487471E240145 /* CANopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CANopyTests.swift; path = Tests/CANopyTests.swift; sourceTree = "<group>"; };
+		1507F021100E808DBE2FAA00 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Resources/Info.plist; sourceTree = "<group>"; };
+		15130CA0289662C0043EE62F /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HelpView.swift; path = Sources/Features/Help/HelpView.swift; sourceTree = "<group>"; };
+		152037293EFD7F90ABEF0801 /* ConnectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConnectionView.swift; path = Sources/Features/Connection/ConnectionView.swift; sourceTree = "<group>"; };
+		1A845ED2D6A74D07739C8C70 /* BLEManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BLEManager.swift; path = Sources/Services/BLE/BLEManager.swift; sourceTree = "<group>"; };
+		24CB05D26A9F8B845E91849F /* SignalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignalStore.swift; path = Sources/Services/Signals/SignalStore.swift; sourceTree = "<group>"; };
+		30714BEFFD0C3BAEE9649BFD /* CANopyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CANopyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		32B66EBA90561E22AE5F4BF5 /* CommandsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommandsView.swift; path = Sources/Features/Commands/CommandsView.swift; sourceTree = "<group>"; };
+		3B3D85C2C2571460D15077A0 /* PersistenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PersistenceStore.swift; path = Sources/Services/Persistence/PersistenceStore.swift; sourceTree = "<group>"; };
+		41D9245FAF0F8EB240D946DD /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RootTabView.swift; path = Sources/App/RootTabView.swift; sourceTree = "<group>"; };
+		51916F8E7631F3652D400EC0 /* WidgetDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetDetailSheet.swift; path = Sources/Features/Dashboard/WidgetDetailSheet.swift; sourceTree = "<group>"; };
+		5AC484632D3134CD564BE708 /* CustomCommandSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CustomCommandSheet.swift; path = Sources/Features/Commands/CustomCommandSheet.swift; sourceTree = "<group>"; };
+		5B04B2273026590A440D27C9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Resources/Assets.xcassets; sourceTree = "<group>"; };
+		5DA584AF29CA365E312CAB47 /* TelemetryRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TelemetryRecorder.swift; path = Sources/Services/Telemetry/TelemetryRecorder.swift; sourceTree = "<group>"; };
+		626230E8AC6AA92B753DBCCC /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Haptics.swift; path = Sources/Shared/Haptics.swift; sourceTree = "<group>"; };
+		66968053458060DB98227D50 /* StatusToolbarItems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StatusToolbarItems.swift; path = Sources/Features/Common/StatusToolbarItems.swift; sourceTree = "<group>"; };
+		6D9C48FAB900CB13698EA4A3 /* FormulaEvaluator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FormulaEvaluator.swift; path = Sources/Services/Signals/FormulaEvaluator.swift; sourceTree = "<group>"; };
+		767FB8D9E76FC65E84D0006A /* CSVSignalImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CSVSignalImporter.swift; path = Sources/Services/Signals/CSVSignalImporter.swift; sourceTree = "<group>"; };
+		78A304EBB7ABCD3B5EC1BEDF /* WidgetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetStore.swift; path = Sources/Services/Persistence/WidgetStore.swift; sourceTree = "<group>"; };
+		83171A56E131B622A9C9DA0D /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Sources/Features/Dashboard/DashboardView.swift; sourceTree = "<group>"; };
+		84B5025DAF77DFF45BD350BD /* CANopyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CANopyApp.swift; path = Sources/App/CANopyApp.swift; sourceTree = "<group>"; };
+		8866FE19AECE4F829C767B71 /* CanopyLogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CanopyLogoView.swift; path = Sources/Shared/CanopyLogoView.swift; sourceTree = "<group>"; };
+		8BCA6E85397FC62E3345AAFC /* MockOBDTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MockOBDTransport.swift; path = Sources/Services/BLE/MockOBDTransport.swift; sourceTree = "<group>"; };
+		8FAD3691A86F7C80ADF6E952 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppTheme.swift; path = Sources/Theme/AppTheme.swift; sourceTree = "<group>"; };
+		96A7AB3433958FCF2ED4A192 /* obdb */ = {isa = PBXFileReference; lastKnownFileType = folder; name = obdb; path = Resources/obdb; sourceTree = "<group>"; };
+		AECCABFE3896B959777E3038 /* CANopy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CANopy.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AFC354BED80EB4ACBC788EE3 /* SplashSwirlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SplashSwirlView.swift; path = Sources/Features/Onboarding/SplashSwirlView.swift; sourceTree = "<group>"; };
+		C228666FBF71CB26CC0DF577 /* OnboardingTutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingTutorialView.swift; path = Sources/Features/Onboarding/OnboardingTutorialView.swift; sourceTree = "<group>"; };
+		CBA2BBB69B41C12260F8939D /* WidgetConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetConfig.swift; path = Sources/Models/WidgetConfig.swift; sourceTree = "<group>"; };
+		DC559DC00AA2F441A5418CA6 /* ATConsoleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ATConsoleView.swift; path = Sources/Features/Connection/ATConsoleView.swift; sourceTree = "<group>"; };
+		EF8064D4E3A4955ACCE9B6D5 /* BLETypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BLETypes.swift; path = Sources/Models/BLETypes.swift; sourceTree = "<group>"; };
+		F35688C539EB294C982C4FDE /* TelemetryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TelemetryEngine.swift; path = Sources/Services/Telemetry/TelemetryEngine.swift; sourceTree = "<group>"; };
+		F4EC0123655F144A10C6C9C4 /* OBDbDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OBDbDecoder.swift; path = Sources/Services/Signals/OBDbDecoder.swift; sourceTree = "<group>"; };
+		F86C5B864FCDE253FFC3958E /* ELMClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ELMClient.swift; path = Sources/Services/ELM/ELMClient.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		EC4543A9BEE4671C59F7E7F5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F87DA0CE0F76CA69C99C7C18 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0C54F0470E2253EA01E96383 = {
+			isa = PBXGroup;
+			children = (
+				91901C7653CEED2490788900 /* Sources */,
+				402205402FBC96DCF78AA329 /* Resources */,
+				3D74A109CC645E371A089E82 /* Tests */,
+				FE09FC8ADF379301B19F0D84 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		3D74A109CC645E371A089E82 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				143D131B23D487471E240145 /* CANopyTests.swift */,
+			);
+			name = Tests;
+			sourceTree = "<group>";
+		};
+		402205402FBC96DCF78AA329 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				5B04B2273026590A440D27C9 /* Assets.xcassets */,
+				96A7AB3433958FCF2ED4A192 /* obdb */,
+				1507F021100E808DBE2FAA00 /* Info.plist */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+		};
+		91901C7653CEED2490788900 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				84B5025DAF77DFF45BD350BD /* CANopyApp.swift */,
+				41D9245FAF0F8EB240D946DD /* RootTabView.swift */,
+				32B66EBA90561E22AE5F4BF5 /* CommandsView.swift */,
+				5AC484632D3134CD564BE708 /* CustomCommandSheet.swift */,
+				66968053458060DB98227D50 /* StatusToolbarItems.swift */,
+				DC559DC00AA2F441A5418CA6 /* ATConsoleView.swift */,
+				152037293EFD7F90ABEF0801 /* ConnectionView.swift */,
+				83171A56E131B622A9C9DA0D /* DashboardView.swift */,
+				51916F8E7631F3652D400EC0 /* WidgetDetailSheet.swift */,
+				05E7599F4BBDB52DF5927E2F /* WidgetTileView.swift */,
+				15130CA0289662C0043EE62F /* HelpView.swift */,
+				C228666FBF71CB26CC0DF577 /* OnboardingTutorialView.swift */,
+				AFC354BED80EB4ACBC788EE3 /* SplashSwirlView.swift */,
+				EF8064D4E3A4955ACCE9B6D5 /* BLETypes.swift */,
+				1428E45EF5BF9C071836EF37 /* OBDCommand.swift */,
+				CBA2BBB69B41C12260F8939D /* WidgetConfig.swift */,
+				1A845ED2D6A74D07739C8C70 /* BLEManager.swift */,
+				8BCA6E85397FC62E3345AAFC /* MockOBDTransport.swift */,
+				F86C5B864FCDE253FFC3958E /* ELMClient.swift */,
+				3B3D85C2C2571460D15077A0 /* PersistenceStore.swift */,
+				78A304EBB7ABCD3B5EC1BEDF /* WidgetStore.swift */,
+				767FB8D9E76FC65E84D0006A /* CSVSignalImporter.swift */,
+				6D9C48FAB900CB13698EA4A3 /* FormulaEvaluator.swift */,
+				F4EC0123655F144A10C6C9C4 /* OBDbDecoder.swift */,
+				24CB05D26A9F8B845E91849F /* SignalStore.swift */,
+				F35688C539EB294C982C4FDE /* TelemetryEngine.swift */,
+				5DA584AF29CA365E312CAB47 /* TelemetryRecorder.swift */,
+				12FDAF0FF593BAABFD3DA7E7 /* AppearanceMode.swift */,
+				8866FE19AECE4F829C767B71 /* CanopyLogoView.swift */,
+				626230E8AC6AA92B753DBCCC /* Haptics.swift */,
+				8FAD3691A86F7C80ADF6E952 /* AppTheme.swift */,
+			);
+			name = Sources;
+			sourceTree = "<group>";
+		};
+		FE09FC8ADF379301B19F0D84 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AECCABFE3896B959777E3038 /* CANopy.app */,
+				30714BEFFD0C3BAEE9649BFD /* CANopyTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1501494E9514A298A6A7CDF7 /* CANopyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8085BD64CB968BB0C0FC4C5E /* Build configuration list for PBXNativeTarget "CANopyTests" */;
+			buildPhases = (
+				66FCC1A9FFFBC4647B283DA0 /* Sources */,
+				EC4543A9BEE4671C59F7E7F5 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1AA4447CDBC4AEE82E95B2B3 /* PBXTargetDependency */,
+			);
+			name = CANopyTests;
+			productName = CANopyTests;
+			productReference = 30714BEFFD0C3BAEE9649BFD /* CANopyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B08FBE1227925FCE6ABA428C /* CANopy */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AF21E5CDC606A4251ECED3D2 /* Build configuration list for PBXNativeTarget "CANopy" */;
+			buildPhases = (
+				79671251F94417AB748D444C /* Sources */,
+				F87DA0CE0F76CA69C99C7C18 /* Frameworks */,
+				394BEB4F95F4780B63FE6362 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CANopy;
+			productName = CANopy;
+			productReference = AECCABFE3896B959777E3038 /* CANopy.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		883900ECA40FAA54AA134E2F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 3D9126472EB99A9F5312E13E /* Build configuration list for PBXProject "CANopy" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 0C54F0470E2253EA01E96383;
+			productRefGroup = FE09FC8ADF379301B19F0D84 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B08FBE1227925FCE6ABA428C /* CANopy */,
+				1501494E9514A298A6A7CDF7 /* CANopyTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		394BEB4F95F4780B63FE6362 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7609C3C12F1443372790EB87 /* Assets.xcassets in Resources */,
+				A6A06F2AC25E7511446F4912 /* obdb in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		66FCC1A9FFFBC4647B283DA0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				78FC78DC7D69D124B7048529 /* CANopyTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		79671251F94417AB748D444C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8CB2B0AED71A678171A419CF /* CANopyApp.swift in Sources */,
+				05C6818C811702C91BEF897B /* RootTabView.swift in Sources */,
+				159A0CB08D15CA15E12EEEB6 /* CommandsView.swift in Sources */,
+				8B7A9D53549D61F64BD5662E /* CustomCommandSheet.swift in Sources */,
+				7033A1E21198DB72E202EF6D /* StatusToolbarItems.swift in Sources */,
+				C81C91EA7CCB6A14B028707B /* ATConsoleView.swift in Sources */,
+				11EE53418A48D40D85091931 /* ConnectionView.swift in Sources */,
+				20553C282160506C2D9F14EA /* DashboardView.swift in Sources */,
+				E081902213DDB85E22554975 /* WidgetDetailSheet.swift in Sources */,
+				C23DCDF15045E4B83B2A94F9 /* WidgetTileView.swift in Sources */,
+				A456B8CCAD002304B2FC70E6 /* HelpView.swift in Sources */,
+				71919FCF46E36739BE8B9430 /* OnboardingTutorialView.swift in Sources */,
+				4E5FFB34B9FC4DDB6A5755D5 /* SplashSwirlView.swift in Sources */,
+				8014641F1DE04CEF94C0C9DA /* BLETypes.swift in Sources */,
+				A7E87E65B852F2D7FE71D16B /* OBDCommand.swift in Sources */,
+				0EEACB576E158B5D4B1B6A16 /* WidgetConfig.swift in Sources */,
+				0F27E53B4E6D6C36DEF64913 /* BLEManager.swift in Sources */,
+				8B93D00E493687C249467E7E /* MockOBDTransport.swift in Sources */,
+				2F8040D098FBA41EEE25CD8E /* ELMClient.swift in Sources */,
+				3583628C9BBF0BF8E787AB7F /* PersistenceStore.swift in Sources */,
+				6ABA3BE0DF1814E7F5112984 /* WidgetStore.swift in Sources */,
+				275BE1A96B0E665A41F004AE /* CSVSignalImporter.swift in Sources */,
+				676E45E357D3872737078B5C /* FormulaEvaluator.swift in Sources */,
+				224D69E2F59C95A75C84CDB6 /* OBDbDecoder.swift in Sources */,
+				89341928FB4A0509F2AE95E9 /* SignalStore.swift in Sources */,
+				ED38F4C78A57B9278D9E93D0 /* TelemetryEngine.swift in Sources */,
+				99E446B2660D79EF2A173807 /* TelemetryRecorder.swift in Sources */,
+				A3573A8900D0DA2D7D4FB51E /* AppearanceMode.swift in Sources */,
+				FE10A11C8D8751C8B3279B29 /* CanopyLogoView.swift in Sources */,
+				99B0CECB0DACEE3BCFE75CC2 /* Haptics.swift in Sources */,
+				A5BB6C286B9723310DB33FCA /* AppTheme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1AA4447CDBC4AEE82E95B2B3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B08FBE1227925FCE6ABA428C /* CANopy */;
+			targetProxy = D4FE505B6C598859FA54018A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1DB70E120F5B9BF8D00795DC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		3092D7059CDF8F2CC5F60477 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5D8868570FC7A3463D357AB3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.canopy.obd.native.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CANopy.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CANopy";
+			};
+			name = Release;
+		};
+		98A0FE1C4B818BED94223126 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.canopy.obd.native.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CANopy.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CANopy";
+			};
+			name = Debug;
+		};
+		CE7FE9434CD8FC6943D5FB1E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = JK9B7PUPNL;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.canopy.obd.native;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		D1A6373BEC4193D46A3C3D12 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = JK9B7PUPNL;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.canopy.obd.native;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3D9126472EB99A9F5312E13E /* Build configuration list for PBXProject "CANopy" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3092D7059CDF8F2CC5F60477 /* Debug */,
+				1DB70E120F5B9BF8D00795DC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8085BD64CB968BB0C0FC4C5E /* Build configuration list for PBXNativeTarget "CANopyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				98A0FE1C4B818BED94223126 /* Debug */,
+				5D8868570FC7A3463D357AB3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AF21E5CDC606A4251ECED3D2 /* Build configuration list for PBXNativeTarget "CANopy" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CE7FE9434CD8FC6943D5FB1E /* Debug */,
+				D1A6373BEC4193D46A3C3D12 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 883900ECA40FAA54AA134E2F /* Project object */;
+}
