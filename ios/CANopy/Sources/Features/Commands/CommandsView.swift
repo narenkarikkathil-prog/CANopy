@@ -18,6 +18,7 @@ struct CommandsView: View {
     @State private var showCustomBuilder = false
     @State private var showFileImporter = false
     @State private var importNotice: String?
+    @State private var importErrors: [CSVImportError] = []
 
     private var baseCommands: [OBDCommand] {
         switch segment {
@@ -67,10 +68,45 @@ struct CommandsView: View {
                         } label: {
                             Label("Import OBD-II CSV File", systemImage: "doc.badge.plus")
                         }
+
+                        Text("Requires 8 columns: VEHICLE_NAME, COMMAND_NAME, HEADER, MODE_PID, FORMULA, UNITS, MIN_VAL, MAX_VAL.")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.Colors.textMuted)
+
+                        if let templateURL = CSVSignalImporter.bundledTemplateURL() {
+                            ShareLink(item: templateURL) {
+                                Label("Download template", systemImage: "arrow.down.doc")
+                                    .font(.subheadline)
+                            }
+                        }
+
                         if let importNotice {
                             Text(importNotice)
                                 .font(.caption)
-                                .foregroundStyle(AppTheme.Colors.textMuted)
+                                .foregroundStyle(importErrors.isEmpty ? AppTheme.Colors.textMuted : AppTheme.Colors.error)
+                        }
+
+                        if !importErrors.isEmpty {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(importErrors) { err in
+                                    HStack(alignment: .top, spacing: 6) {
+                                        Image(systemName: "exclamationmark.triangle.fill")
+                                            .font(.caption)
+                                            .foregroundStyle(AppTheme.Colors.error)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            if let row = err.row {
+                                                Text("Row \(row)\(err.column.map { " · \($0)" } ?? "")")
+                                                    .font(.caption.weight(.semibold))
+                                                    .foregroundStyle(AppTheme.Colors.textPrimary)
+                                            }
+                                            Text(err.message)
+                                                .font(.caption)
+                                                .foregroundStyle(AppTheme.Colors.textMuted)
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(.vertical, 4)
                         }
                     }
                 }
@@ -194,19 +230,28 @@ struct CommandsView: View {
     }
 
     private func handleCSVImport(_ result: Result<URL, Error>) {
-        guard case .success(let url) = result else { return }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-            importNotice = "Could not read CSV file."
-            return
-        }
-        let parsed = signalStore.importCSV(text: text, fileName: url.lastPathComponent)
-        if parsed.commands.isEmpty {
-            importNotice = parsed.errors.first ?? "No valid commands found."
-        } else {
-            importNotice = "Imported \(parsed.commands.count) signals from \(url.lastPathComponent)."
-            Haptics.notify(.success)
+        importErrors = []
+        switch result {
+        case .failure(let error):
+            importNotice = "Could not open file: \(error.localizedDescription)"
+        case .success(let url):
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+                importNotice = "Could not read CSV file as UTF-8 text."
+                return
+            }
+            let parsed = signalStore.importCSV(text: text, fileName: url.lastPathComponent)
+            importErrors = parsed.structuredErrors
+            if parsed.commands.isEmpty {
+                importNotice = "Import failed for \(url.lastPathComponent)."
+            } else if !parsed.structuredErrors.isEmpty {
+                importNotice = "Imported \(parsed.commands.count) signals with \(parsed.structuredErrors.count) skipped row(s)."
+                Haptics.notify(.warning)
+            } else {
+                importNotice = "Imported \(parsed.commands.count) signals from \(url.lastPathComponent)."
+                Haptics.notify(.success)
+            }
         }
     }
 }

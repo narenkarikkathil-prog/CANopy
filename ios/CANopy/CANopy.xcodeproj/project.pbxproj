@@ -36,6 +36,7 @@
 		A5BB6C286B9723310DB33FCA /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FAD3691A86F7C80ADF6E952 /* AppTheme.swift */; };
 		A6A06F2AC25E7511446F4912 /* obdb in Resources */ = {isa = PBXBuildFile; fileRef = 96A7AB3433958FCF2ED4A192 /* obdb */; };
 		A7E87E65B852F2D7FE71D16B /* OBDCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1428E45EF5BF9C071836EF37 /* OBDCommand.swift */; };
+		D1E2F3A4B5C6D7E8F9A0B1C2 /* canopy_template.csv in Resources */ = {isa = PBXBuildFile; fileRef = D1E2F3A4B5C6D7E8F9A0B1C3 /* canopy_template.csv */; };
 		C23DCDF15045E4B83B2A94F9 /* WidgetTileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E7599F4BBDB52DF5927E2F /* WidgetTileView.swift */; };
 		C81C91EA7CCB6A14B028707B /* ATConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC559DC00AA2F441A5418CA6 /* ATConsoleView.swift */; };
 		E081902213DDB85E22554975 /* WidgetDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51916F8E7631F3652D400EC0 /* WidgetDetailSheet.swift */; };
@@ -82,6 +83,7 @@
 		8BCA6E85397FC62E3345AAFC /* MockOBDTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MockOBDTransport.swift; path = Sources/Services/BLE/MockOBDTransport.swift; sourceTree = "<group>"; };
 		8FAD3691A86F7C80ADF6E952 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppTheme.swift; path = Sources/Theme/AppTheme.swift; sourceTree = "<group>"; };
 		96A7AB3433958FCF2ED4A192 /* obdb */ = {isa = PBXFileReference; lastKnownFileType = folder; name = obdb; path = Resources/obdb; sourceTree = "<group>"; };
+		D1E2F3A4B5C6D7E8F9A0B1C3 /* canopy_template.csv */ = {isa = PBXFileReference; lastKnownFileType = text.csv; name = canopy_template.csv; path = Resources/canopy_template.csv; sourceTree = "<group>"; };
 		AECCABFE3896B959777E3038 /* CANopy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CANopy.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AFC354BED80EB4ACBC788EE3 /* SplashSwirlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SplashSwirlView.swift; path = Sources/Features/Onboarding/SplashSwirlView.swift; sourceTree = "<group>"; };
 		C228666FBF71CB26CC0DF577 /* OnboardingTutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingTutorialView.swift; path = Sources/Features/Onboarding/OnboardingTutorialView.swift; sourceTree = "<group>"; };
@@ -134,6 +136,7 @@
 			children = (
 				5B04B2273026590A440D27C9 /* Assets.xcassets */,
 				96A7AB3433958FCF2ED4A192 /* obdb */,
+				D1E2F3A4B5C6D7E8F9A0B1C3 /* canopy_template.csv */,
 				1507F021100E808DBE2FAA00 /* Info.plist */,
 			);
 			name = Resources;
@@ -259,6 +262,7 @@
 			files = (
 				7609C3C12F1443372790EB87 /* Assets.xcassets in Resources */,
 				A6A06F2AC25E7511446F4912 /* obdb in Resources */,
+				D1E2F3A4B5C6D7E8F9A0B1C2 /* canopy_template.csv in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

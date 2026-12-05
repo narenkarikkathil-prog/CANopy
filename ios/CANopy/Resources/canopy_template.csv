@@ -1,0 +1,9 @@
+VEHICLE_NAME,COMMAND_NAME,HEADER,MODE_PID,FORMULA,UNITS,MIN_VAL,MAX_VAL
+Standard OBD-II (J1979),Engine RPM,7E0,010C,((A*256)+B)/4,RPM,0,8000
+Standard OBD-II (J1979),Vehicle Speed,7E0,010D,A,km/h,0,240
+Standard OBD-II (J1979),Coolant Temperature,7E0,0105,A-40,°C,-40,150
+Standard OBD-II (J1979),Control Module Voltage,7E0,0142,((A*256)+B)/1000,V,0,18
+Ford Mustang Mach-E,HV Battery State of Charge,6F5,224801,((A*256)+B)*0.1,%,0,100
+Ford Mustang Mach-E,HV Battery Voltage,6F5,22480D,((A*256)+B)*0.1,V,200,500
+Ford Fusion Hybrid,HV Battery Voltage,7E4,224802,((A*256)+B)*0.1,V,200,450
+Custom,Boost Pressure (PSI),7E0,010B,(A-101)*0.145038,psi,-15,35

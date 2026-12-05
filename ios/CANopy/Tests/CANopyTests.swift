@@ -39,4 +39,44 @@ final class CANopyTests: XCTestCase {
         XCTAssertEqual(result.commands.first?.commandName, "HV SoC")
         XCTAssertTrue(result.errors.isEmpty)
     }
+
+    func testBundledCSVTemplateImportsWithoutErrors() throws {
+        let templateURL = try XCTUnwrap(
+            CSVSignalImporter.bundledTemplateURL(),
+            "Bundled canopy_template.csv must exist in app bundle"
+        )
+        let csvText = try String(contentsOf: templateURL, encoding: .utf8)
+        let result = CSVSignalImporter.parse(csvText: csvText, fileName: "canopy_template.csv")
+
+        XCTAssertTrue(result.structuredErrors.isEmpty, "Bundled template errors: \(result.errors)")
+        XCTAssertTrue(result.errors.isEmpty)
+        XCTAssertGreaterThanOrEqual(result.commands.count, 3)
+
+        for cmd in result.commands {
+            let evaluated = FormulaEvaluator.evaluate(cmd.formula, bytes: [0x12, 0x34, 0x56, 0x78])
+            XCTAssertNotNil(evaluated, "Formula failed for \(cmd.commandName): \(cmd.formula)")
+            XCTAssertTrue(ELMClient.validateCommandSafety(cmd.modePid).allowed)
+        }
+    }
+
+    func testCSVImporterStructuredRowAndColumnErrors() {
+        let csv = """
+        VEHICLE_NAME,COMMAND_NAME,HEADER,MODE_PID,FORMULA,UNITS,MIN_VAL,MAX_VAL
+        Mach-E,,7E0,010C,A,RPM,0,8000
+        Mach-E,Clear DTC,7E0,14,A,,0,1
+        Mach-E,Bad Formula,7E0,010C,signed(A),RPM,0,8000
+        Mach-E,Bad Min,7E0,010C,A,RPM,abc,8000
+        """
+        let result = CSVSignalImporter.parse(csvText: csv, fileName: "bad.csv")
+        XCTAssertTrue(result.commands.isEmpty)
+        XCTAssertEqual(result.structuredErrors.count, 4)
+        XCTAssertEqual(result.structuredErrors[0].row, 2)
+        XCTAssertEqual(result.structuredErrors[0].column, "COMMAND_NAME")
+        XCTAssertEqual(result.structuredErrors[1].row, 3)
+        XCTAssertEqual(result.structuredErrors[1].column, "MODE_PID")
+        XCTAssertEqual(result.structuredErrors[2].row, 4)
+        XCTAssertEqual(result.structuredErrors[2].column, "FORMULA")
+        XCTAssertEqual(result.structuredErrors[3].row, 5)
+        XCTAssertEqual(result.structuredErrors[3].column, "MIN_VAL")
+    }
 }
