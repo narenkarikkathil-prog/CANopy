@@ -1,30 +1,32 @@
 import SwiftUI
 
 enum WidgetType: String, Codable, CaseIterable, Identifiable, Sendable {
-    case numeric
-    case gauge
     case lineGraph
+    case gauge
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .numeric: return "Small Value"
-        case .gauge: return "Medium Gauge"
-        case .lineGraph: return "Wide Chart"
+        case .lineGraph: return "Line Graph"
+        case .gauge: return "Gauge"
         }
     }
 
     var systemImage: String {
         switch self {
-        case .numeric: return "number.square"
-        case .gauge: return "gauge.with.needle"
         case .lineGraph: return "chart.xyaxis.line"
+        case .gauge: return "gauge.with.needle"
         }
     }
 
-    var isWide: Bool {
-        self == .lineGraph
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
+        switch raw {
+        case "gauge": self = .gauge
+        default: self = .lineGraph
+        }
     }
 }
 
@@ -93,7 +95,7 @@ struct WidgetConfig: Identifiable, Codable, Hashable, Sendable {
     init(
         id: String = UUID().uuidString,
         slotIndex: Int,
-        type: WidgetType = .numeric,
+        type: WidgetType = .lineGraph,
         signalSourceId: String,
         precision: PrecisionOption = .auto,
         unitOverride: String? = nil,

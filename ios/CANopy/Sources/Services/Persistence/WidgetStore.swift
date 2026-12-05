@@ -16,7 +16,7 @@ final class WidgetStore {
         widgets = preferred.enumerated().map { idx, cmd in
             WidgetConfig(
                 slotIndex: idx,
-                type: idx < 2 ? .gauge : (idx < 4 ? .lineGraph : .numeric),
+                type: idx < 2 ? .gauge : .lineGraph,
                 signalSourceId: cmd.id,
                 accentColor: idx == 0 ? .tan : (idx == 1 ? .green : .tan)
             )
@@ -24,7 +24,7 @@ final class WidgetStore {
         save()
     }
 
-    func addWidget(for command: OBDCommand, type: WidgetType = .numeric) {
+    func addWidget(for command: OBDCommand, type: WidgetType = .lineGraph) {
         guard widgets.count < Self.maxWidgets else { return }
         let widget = WidgetConfig(slotIndex: widgets.count, type: type, signalSourceId: command.id)
         widgets.append(widget)

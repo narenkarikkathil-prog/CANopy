@@ -83,12 +83,10 @@ struct WidgetTileView: View {
             Spacer(minLength: 0)
 
             switch widget.type {
-            case .numeric:
-                smallValueBody
-            case .gauge:
-                mediumGaugeBody
             case .lineGraph:
-                wideChartBody
+                lineGraphBody
+            case .gauge:
+                gaugeBody
             }
 
             if isStale, let last = engine.lastUpdatedAt {
@@ -99,7 +97,7 @@ struct WidgetTileView: View {
             }
         }
         .padding(AppTheme.Spacing.md)
-        .frame(minHeight: widget.type == .lineGraph ? 164 : 152, alignment: .leading)
+        .frame(minHeight: 152, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: AppTheme.Radius.tile, style: .continuous))
         .accessibilityElement(children: .combine)
@@ -116,7 +114,7 @@ struct WidgetTileView: View {
         return "\(name), \(displayValue)\(unit), \(state)"
     }
 
-    private var smallValueBody: some View {
+    private var lineGraphBody: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
             if value != nil {
                 HStack(alignment: .firstTextBaseline, spacing: AppTheme.Spacing.xs) {
@@ -146,7 +144,7 @@ struct WidgetTileView: View {
         }
     }
 
-    private var mediumGaugeBody: some View {
+    private var gaugeBody: some View {
         ZStack {
             Circle()
                 .trim(from: 0.15, to: 0.85)

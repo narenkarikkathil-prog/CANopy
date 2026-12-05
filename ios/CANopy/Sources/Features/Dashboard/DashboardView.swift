@@ -1,13 +1,11 @@
 import SwiftUI
 
 private enum DashboardRowItem: Identifiable {
-    case wide(WidgetConfig)
     case tires([(corner: TireCorner, widget: WidgetConfig, command: OBDCommand?)])
     case pair(WidgetConfig, WidgetConfig?)
 
     var id: String {
         switch self {
-        case .wide(let w): return "wide_\(w.id)"
         case .tires: return "tires_group"
         case .pair(let a, let b): return "pair_\(a.id)_\(b?.id ?? "none")"
         }
@@ -30,15 +28,22 @@ struct DashboardView: View {
     @AppStorage("canopy_group_tires_widget") private var groupTiresWidget = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var tireWidgetIds: Set<String> {
-        guard groupTiresWidget else { return [] }
+    private var allFourTireWidgetIds: Set<String> {
         let tireMetrics = Set(TireCorner.allCases.map(\.rawValue))
-        let matches = widgetStore.widgets.filter { widget in
+        var matchedCorners = Set<String>()
+        var ids = Set<String>()
+        for widget in widgetStore.widgets {
             guard let cmd = signalStore.allCommands.first(where: { $0.id == widget.signalSourceId }),
-                  let metric = cmd.suggestedMetric else { return false }
-            return tireMetrics.contains(metric)
+                  let metric = cmd.suggestedMetric,
+                  tireMetrics.contains(metric) else { continue }
+            matchedCorners.insert(metric)
+            ids.insert(widget.id)
         }
-        return matches.count >= 2 ? Set(matches.map(\.id)) : []
+        return matchedCorners.count == TireCorner.allCases.count ? ids : []
+    }
+
+    private var tireWidgetIds: Set<String> {
+        groupTiresWidget ? allFourTireWidgetIds : []
     }
 
     private var tireItems: [(corner: TireCorner, widget: WidgetConfig, command: OBDCommand?)] {
@@ -69,13 +74,7 @@ struct DashboardView: View {
                 continue
             }
 
-            if widget.type.isWide {
-                if let single = pendingSingle {
-                    result.append(.pair(single, nil))
-                    pendingSingle = nil
-                }
-                result.append(.wide(widget))
-            } else if let first = pendingSingle {
+            if let first = pendingSingle {
                 result.append(.pair(first, widget))
                 pendingSingle = nil
             } else {
@@ -113,8 +112,6 @@ struct DashboardView: View {
                                     Haptics.selection()
                                 }
                             )
-                        case .wide(let widget):
-                            widgetCell(widget)
                         case .pair(let left, let right):
                             HStack(spacing: AppTheme.Spacing.md) {
                                 widgetCell(left)
@@ -130,10 +127,7 @@ struct DashboardView: View {
                     }
 
                     if widgetStore.widgets.count < WidgetStore.maxWidgets,
-                       case .wide = rows.last {
-                        compactAddTile
-                    } else if widgetStore.widgets.count < WidgetStore.maxWidgets,
-                              case .tires = rows.last {
+                       case .tires = rows.last {
                         compactAddTile
                     } else if widgetStore.widgets.count < WidgetStore.maxWidgets,
                               case .pair(_, .some) = rows.last {
@@ -281,7 +275,7 @@ struct DashboardView: View {
             }
         }
         .contextMenu {
-            Section("Size") {
+            Section("Style") {
                 ForEach(WidgetType.allCases) { type in
                     Button {
                         var updated = widget
@@ -295,6 +289,18 @@ struct DashboardView: View {
                             type.label,
                             systemImage: widget.type == type ? "checkmark" : type.systemImage
                         )
+                    }
+                }
+            }
+            if allFourTireWidgetIds.contains(widget.id) && !groupTiresWidget {
+                Section {
+                    Button {
+                        withAnimation(AppTheme.Motion.spring(reduceMotion: reduceMotion)) {
+                            groupTiresWidget = true
+                        }
+                        Haptics.selection()
+                    } label: {
+                        Label("Group into Tires Widget", systemImage: "car.top.radiowaves.rear.left.and.rear.right")
                     }
                 }
             }
