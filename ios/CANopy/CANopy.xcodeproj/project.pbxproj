@@ -18,6 +18,8 @@
 		2F8040D098FBA41EEE25CD8E /* ELMClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F86C5B864FCDE253FFC3958E /* ELMClient.swift */; };
 		3583628C9BBF0BF8E787AB7F /* PersistenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B3D85C2C2571460D15077A0 /* PersistenceStore.swift */; };
 		4E5FFB34B9FC4DDB6A5755D5 /* SplashSwirlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFC354BED80EB4ACBC788EE3 /* SplashSwirlView.swift */; };
+		F1A2B3C4D5E6F7A8B9C0D1E2 /* LaunchAnimationConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A2B3C4D5E6F7A8B9C0D1E3 /* LaunchAnimationConstants.swift */; };
+		F1A2B3C4D5E6F7A8B9C0D1E4 /* GaugeSweepLaunchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A2B3C4D5E6F7A8B9C0D1E5 /* GaugeSweepLaunchView.swift */; };
 		676E45E357D3872737078B5C /* FormulaEvaluator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9C48FAB900CB13698EA4A3 /* FormulaEvaluator.swift */; };
 		6ABA3BE0DF1814E7F5112984 /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A304EBB7ABCD3B5EC1BEDF /* WidgetStore.swift */; };
 		7033A1E21198DB72E202EF6D /* StatusToolbarItems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66968053458060DB98227D50 /* StatusToolbarItems.swift */; };
@@ -88,6 +90,8 @@
 		D1E2F3A4B5C6D7E8F9A0B1C3 /* canopy_template.csv */ = {isa = PBXFileReference; lastKnownFileType = text.csv; name = canopy_template.csv; path = Resources/canopy_template.csv; sourceTree = "<group>"; };
 		AECCABFE3896B959777E3038 /* CANopy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CANopy.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AFC354BED80EB4ACBC788EE3 /* SplashSwirlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SplashSwirlView.swift; path = Sources/Features/Onboarding/SplashSwirlView.swift; sourceTree = "<group>"; };
+		F1A2B3C4D5E6F7A8B9C0D1E3 /* LaunchAnimationConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LaunchAnimationConstants.swift; path = Sources/Features/Onboarding/LaunchAnimation/LaunchAnimationConstants.swift; sourceTree = "<group>"; };
+		F1A2B3C4D5E6F7A8B9C0D1E5 /* GaugeSweepLaunchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GaugeSweepLaunchView.swift; path = Sources/Features/Onboarding/LaunchAnimation/GaugeSweepLaunchView.swift; sourceTree = "<group>"; };
 		C228666FBF71CB26CC0DF577 /* OnboardingTutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingTutorialView.swift; path = Sources/Features/Onboarding/OnboardingTutorialView.swift; sourceTree = "<group>"; };
 		CBA2BBB69B41C12260F8939D /* WidgetConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetConfig.swift; path = Sources/Models/WidgetConfig.swift; sourceTree = "<group>"; };
 		DC559DC00AA2F441A5418CA6 /* ATConsoleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ATConsoleView.swift; path = Sources/Features/Connection/ATConsoleView.swift; sourceTree = "<group>"; };
@@ -161,6 +165,8 @@
 				15130CA0289662C0043EE62F /* HelpView.swift */,
 				C228666FBF71CB26CC0DF577 /* OnboardingTutorialView.swift */,
 				AFC354BED80EB4ACBC788EE3 /* SplashSwirlView.swift */,
+				F1A2B3C4D5E6F7A8B9C0D1E3 /* LaunchAnimationConstants.swift */,
+				F1A2B3C4D5E6F7A8B9C0D1E5 /* GaugeSweepLaunchView.swift */,
 				EF8064D4E3A4955ACCE9B6D5 /* BLETypes.swift */,
 				1428E45EF5BF9C071836EF37 /* OBDCommand.swift */,
 				CBA2BBB69B41C12260F8939D /* WidgetConfig.swift */,
@@ -298,6 +304,8 @@
 				A456B8CCAD002304B2FC70E6 /* HelpView.swift in Sources */,
 				71919FCF46E36739BE8B9430 /* OnboardingTutorialView.swift in Sources */,
 				4E5FFB34B9FC4DDB6A5755D5 /* SplashSwirlView.swift in Sources */,
+				F1A2B3C4D5E6F7A8B9C0D1E2 /* LaunchAnimationConstants.swift in Sources */,
+				F1A2B3C4D5E6F7A8B9C0D1E4 /* GaugeSweepLaunchView.swift in Sources */,
 				8014641F1DE04CEF94C0C9DA /* BLETypes.swift in Sources */,
 				A7E87E65B852F2D7FE71D16B /* OBDCommand.swift in Sources */,
 				0EEACB576E158B5D4B1B6A16 /* WidgetConfig.swift in Sources */,

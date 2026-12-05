@@ -13,6 +13,7 @@ struct ConnectionView: View {
 
     @AppStorage("canopy_appearance_mode") private var appearanceRaw = AppearanceMode.system.rawValue
     var onReplayTutorial: (() -> Void)? = nil
+    var onReplayLaunchAnimation: (() -> Void)? = nil
 
     private let presets = [2, 5, 10, 15, 20]
 
@@ -303,6 +304,16 @@ struct ConnectionView: View {
             } label: {
                 Label("AT Diagnostic Console", systemImage: "terminal")
                     .foregroundStyle(AppTheme.Colors.textMuted)
+            }
+
+            if let onReplayLaunchAnimation {
+                Button {
+                    Haptics.impact(.light)
+                    onReplayLaunchAnimation()
+                } label: {
+                    Label("Replay Launch Animation", systemImage: "play.circle")
+                        .foregroundStyle(AppTheme.Colors.textMuted)
+                }
             }
         }
     }

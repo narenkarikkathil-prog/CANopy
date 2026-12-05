@@ -14,6 +14,7 @@ struct RootTabView: View {
     @State private var widgetStore = WidgetStore()
 
     @State private var showSplash = true
+    @State private var forceFullLaunch = false
     @State private var showTutorialSheet = false
     @AppStorage("canopy_has_completed_onboarding") private var hasCompletedOnboarding = false
     @AppStorage("canopy_appearance_mode") private var appearanceRaw = AppearanceMode.system.rawValue
@@ -52,7 +53,11 @@ struct RootTabView: View {
                         engine: engine,
                         signalStore: signalStore,
                         widgetStore: widgetStore,
-                        onReplayTutorial: { showTutorialSheet = true }
+                        onReplayTutorial: { showTutorialSheet = true },
+                        onReplayLaunchAnimation: {
+                            forceFullLaunch = true
+                            showSplash = true
+                        }
                     )
                 }
                 .tabItem {
@@ -77,8 +82,9 @@ struct RootTabView: View {
             }
 
             if showSplash {
-                SplashSwirlView {
+                GaugeSweepLaunchView(forceFull: forceFullLaunch) {
                     showSplash = false
+                    forceFullLaunch = false
                     if !hasCompletedOnboarding {
                         showTutorialSheet = true
                     }
