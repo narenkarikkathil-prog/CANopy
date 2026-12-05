@@ -1,126 +1,199 @@
 import SwiftUI
 import UIKit
 
+private enum HelpGroup: String, CaseIterable, Identifiable {
+    case gettingStarted = "Getting started"
+    case signalsAndCSV = "Signals and CSV"
+    case safety = "Safety"
+    case troubleshooting = "Troubleshooting"
+
+    var id: String { rawValue }
+}
+
 private struct HelpTopic: Identifiable {
     let id = UUID()
+    let group: HelpGroup
     let title: String
     let body: String
 }
 
 struct HelpView: View {
     @State private var searchText = ""
+    @State private var copiedExample = false
 
     private let topics: [HelpTopic] = [
         HelpTopic(
-            title: "Connecting OBDLink MX+ on iPhone",
-            body: "Plug the OBDLink MX+ into your vehicle's 16-pin OBD-II port and turn the ignition to ON (or start the vehicle). Open the Connection tab, tap Connect, and pick OBDLink MX+ from the iOS CoreBluetooth scan sheet. No external browser or MFi pairing step is required."
+            group: .gettingStarted,
+            title: "Connecting your adapter",
+            body: "Plug your OBD-II (on-board diagnostics) adapter into the 16-pin port under the dash. Turn the ignition ON or start the car. Open Connection, tap Connect, and pick your adapter."
         ),
         HelpTopic(
-            title: "Simulate Adapter (Offline Demo)",
-            body: "Enable Simulate Adapter on the Connection tab to test gauges, sparklines, and CSV recording indoors without a physical vehicle or OBD-II dongle."
+            group: .gettingStarted,
+            title: "Trying demo mode",
+            body: "Turn on Simulate Adapter in Connection > Demo to test gauges, charts, and CSV recording indoors without a car."
         ),
         HelpTopic(
-            title: "Polling Rate & STN2255 Auto-Tuning",
-            body: "CANopy defaults to 10 Hz for standard ELM327 BLE adapters and up to 20 Hz when an STN2255 / OBDLink adapter is detected. Use the Hardware Profile & Benchmark disclosure to measure your adapter's round-trip latency."
+            group: .gettingStarted,
+            title: "Polling rate and STN2255",
+            body: "Polling rate is how many times per second CANopy asks the car for data. Standard ELM327 adapters default to 10 Hz, while faster STN2255 adapters (like OBDLink MX+) can run up to 20 Hz."
         ),
         HelpTopic(
-            title: "Read-Only Safety Guard",
-            body: "CANopy enforces a strict read-only allowlist (Services 01, 02, 09, 19, 21, 22). Diagnostic session changes, ECU resets, DTC clearing, and actuator routines (10, 11, 14, 27, 2E, 2F, 31) are blocked."
+            group: .signalsAndCSV,
+            title: "Custom PIDs and formulas",
+            body: "A PID (Parameter ID) is a code that asks the car for one reading. Write math formulas using A, B, C, D for the response bytes and +, -, *, /, ( ). Example for Engine RPM: ((A*256)+B)/4."
         ),
         HelpTopic(
-            title: "Custom PIDs & Formula Syntax",
-            body: "Use variables A, B, C, D for response payload bytes with standard math operators (+, -, *, /, parentheses). Example for Engine RPM (010C): ((A*256)+B)/4."
+            group: .signalsAndCSV,
+            title: "Recording live telemetry",
+            body: "Tap Record in the Dashboard toolbar to save timestamped readings to disk. Tap Stop to export a CSV file through the iOS Share Sheet."
         ),
         HelpTopic(
-            title: "CSV Telemetry Recording",
-            body: "Tap the red record button in the Dashboard toolbar to log timestamped samples incrementally to disk. Tap stop to export an RFC-4180 CSV via the iOS Share Sheet."
+            group: .safety,
+            title: "Read-only safety guard",
+            body: "CANopy only allows read-only OBD-II services (01, 02, 09, 19, 21, 22). Commands that change settings, reset modules, or clear trouble codes (10, 11, 14, 27, 2E, 2F, 31) are always blocked."
+        ),
+        HelpTopic(
+            group: .troubleshooting,
+            title: "Adapter not appearing",
+            body: "Make sure Bluetooth is enabled in iOS Settings and the car ignition is ON. BLE (Bluetooth Low Energy) adapters connect directly inside CANopy—you do not pair them in iOS Settings first."
+        ),
+        HelpTopic(
+            group: .troubleshooting,
+            title: "Slow or dropped updates",
+            body: "Lower the polling rate in Connection (for example from 20 Hz to 10 Hz) or remove unused widgets from the Dashboard so each remaining signal updates faster."
         ),
     ]
 
-    @State private var copiedExample = false
+    private var query: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
-    private var filteredTopics: [HelpTopic] {
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return topics }
-        return topics.filter {
-            $0.title.localizedCaseInsensitiveContains(q) || $0.body.localizedCaseInsensitiveContains(q)
+    private func filteredTopics(for group: HelpGroup) -> [HelpTopic] {
+        let inGroup = topics.filter { $0.group == group }
+        guard !query.isEmpty else { return inGroup }
+        return inGroup.filter {
+            $0.title.localizedCaseInsensitiveContains(query) || $0.body.localizedCaseInsensitiveContains(query)
         }
+    }
+
+    private var showCSVFormatArticle: Bool {
+        guard !query.isEmpty else { return true }
+        return "CSV import format".localizedCaseInsensitiveContains(query)
+            || Self.csvExampleSnippet.localizedCaseInsensitiveContains(query)
+            || "VEHICLE_NAME COMMAND_NAME HEADER MODE_PID FORMULA UNITS MIN_VAL MAX_VAL".localizedCaseInsensitiveContains(query)
     }
 
     var body: some View {
         List {
-            Section("CSV Import Format") {
-                DisclosureGroup("CSV import format") {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Import custom OBD-II signals from a UTF-8 CSV file with 8 required columns:")
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.Colors.textMuted)
+            ForEach(HelpGroup.allCases) { group in
+                let groupTopics = filteredTopics(for: group)
+                let includeCSV = (group == .signalsAndCSV && showCSVFormatArticle)
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("• VEHICLE_NAME: Vehicle label (defaults to Custom if empty).")
-                            Text("• COMMAND_NAME: Required display name shown on tiles.")
-                            Text("• HEADER: CAN module ID in hex (defaults to 7E0).")
-                            Text("• MODE_PID: Required read-only service + PID (01, 02, 09, 19, 21, 22).")
-                            Text("• FORMULA: Math using bytes A–Z and +, -, *, /, ( ) (defaults to A).")
-                            Text("• UNITS: Unit label like RPM, %, V, or °C.")
-                            Text("• MIN_VAL / MAX_VAL: Numeric gauge range (defaults to 0 and 100).")
+                if !groupTopics.isEmpty || includeCSV {
+                    Section(group.rawValue) {
+                        if includeCSV {
+                            csvImportFormatDisclosure
                         }
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.Colors.textMuted)
-
-                        Text("Examples (Standard PID, Custom Formula, Ford/Mach-E):")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.Colors.textPrimary)
-
-                        Text(Self.csvExampleSnippet)
-                            .font(AppTheme.Fonts.monoCaption)
-                            .foregroundStyle(AppTheme.Colors.textPrimary)
-                            .padding(8)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(AppTheme.Colors.elevated, in: RoundedRectangle(cornerRadius: 8))
-
-                        Text("Common mistakes: missing header names, empty COMMAND_NAME or MODE_PID, write services like 14 or 2E (blocked), or unsupported functions like signed() in FORMULA.")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.Colors.textMuted)
-
-                        HStack(spacing: 12) {
-                            if let url = CSVSignalImporter.bundledTemplateURL() {
-                                ShareLink(item: url) {
-                                    Label("Download template", systemImage: "arrow.down.doc")
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(AppTheme.Colors.accent)
+                        ForEach(groupTopics) { topic in
+                            DisclosureGroup(topic.title) {
+                                Text(topic.body)
+                                    .font(.subheadline)
+                                    .foregroundStyle(AppTheme.Colors.textMuted)
+                                    .padding(.vertical, 4)
                             }
-
-                            Button {
-                                UIPasteboard.general.string = Self.csvExampleSnippet
-                                copiedExample = true
-                                Haptics.notify(.success)
-                            } label: {
-                                Label(copiedExample ? "Copied" : "Copy example", systemImage: copiedExample ? "checkmark" : "doc.on.doc")
-                            }
-                            .buttonStyle(.bordered)
                         }
-                        .font(.caption.weight(.medium))
                     }
-                    .padding(.vertical, 6)
                 }
             }
 
-            ForEach(filteredTopics) { topic in
-                DisclosureGroup(topic.title) {
-                    Text(topic.body)
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.Colors.textMuted)
-                        .padding(.vertical, 4)
+            Section {
+                ShareLink(item: diagnosticsReportText) {
+                    Label("Report a problem", systemImage: "envelope")
                 }
+            } footer: {
+                Text("Includes app version (\(appVersionString)) and iOS \(UIDevice.current.systemVersion).")
             }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(AppTheme.Colors.background)
         .navigationTitle("Help")
-        .searchable(text: $searchText, prompt: "Search iPhone & OBD-II help")
+        .searchable(text: $searchText, prompt: "Search help articles")
+    }
+
+    private var csvImportFormatDisclosure: some View {
+        DisclosureGroup("CSV import format") {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                Text("Import custom signals from a UTF-8 CSV file with 8 required columns:")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.Colors.textMuted)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("• VEHICLE_NAME: Vehicle label (defaults to Custom if empty).")
+                    Text("• COMMAND_NAME: Required signal name shown on tiles.")
+                    Text("• HEADER: Module ID in hex (defaults to 7E0).")
+                    Text("• MODE_PID: Required read-only service + PID (01, 02, 09, 19, 21, 22).")
+                    Text("• FORMULA: Math using bytes A–Z and +, -, *, /, ( ) (defaults to A).")
+                    Text("• UNITS: Unit label such as RPM, %, V, or °C.")
+                    Text("• MIN_VAL / MAX_VAL: Numeric range (defaults to 0 and 100).")
+                }
+                .font(.caption)
+                .foregroundStyle(AppTheme.Colors.textMuted)
+
+                Text("Examples (Standard PID, Custom Formula, Ford/Mach-E):")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+
+                Text(Self.csvExampleSnippet)
+                    .font(AppTheme.Fonts.monoCaption)
+                    .foregroundStyle(AppTheme.Colors.textPrimary)
+                    .padding(AppTheme.Spacing.sm)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(AppTheme.Colors.elevated, in: RoundedRectangle(cornerRadius: AppTheme.Radius.chip, style: .continuous))
+
+                Text("Common mistakes: missing header names, empty COMMAND_NAME or MODE_PID, write services like 14 or 2E (blocked), or unsupported functions like signed() in FORMULA.")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.Colors.textMuted)
+
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    if let url = CSVSignalImporter.bundledTemplateURL() {
+                        ShareLink(item: url) {
+                            Label("Download template", systemImage: "arrow.down.doc")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(AppTheme.Colors.accent)
+                    }
+
+                    Button {
+                        UIPasteboard.general.string = Self.csvExampleSnippet
+                        copiedExample = true
+                        Haptics.notify(.success)
+                    } label: {
+                        Label(copiedExample ? "Copied" : "Copy example", systemImage: copiedExample ? "checkmark" : "doc.on.doc")
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .font(.caption.weight(.medium))
+            }
+            .padding(.vertical, 6)
+        }
+    }
+
+    private var appVersionString: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        return "\(version) (\(build))"
+    }
+
+    private var diagnosticsReportText: String {
+        """
+        CANopy iOS Problem Report
+        App Version: \(appVersionString)
+        iOS Version: \(UIDevice.current.systemVersion)
+        Device: \(UIDevice.current.model)
+
+        Describe what happened:
+        """
     }
 
     private static let csvExampleSnippet = """
