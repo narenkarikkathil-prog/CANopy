@@ -1,26 +1,30 @@
 import SwiftUI
 
 enum WidgetType: String, Codable, CaseIterable, Identifiable, Sendable {
+    case numeric
     case gauge
     case lineGraph
-    case numeric
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .gauge: return "Gauge"
-        case .lineGraph: return "Sparkline"
-        case .numeric: return "Numeric"
+        case .numeric: return "Small Value"
+        case .gauge: return "Medium Gauge"
+        case .lineGraph: return "Wide Chart"
         }
     }
 
     var systemImage: String {
         switch self {
+        case .numeric: return "number.square"
         case .gauge: return "gauge.with.needle"
         case .lineGraph: return "chart.xyaxis.line"
-        case .numeric: return "number"
         }
+    }
+
+    var isWide: Bool {
+        self == .lineGraph
     }
 }
 

@@ -3,22 +3,29 @@ import SwiftUI
 struct ConnectionStatusPill: View {
     let status: BLEConnectionStatus
     let isSimulated: Bool
+    let actualRateHz: Double
     let action: () -> Void
 
     private var dotColor: Color {
         switch status {
-        case .connected: return AppTheme.Colors.success
+        case .connected: return AppTheme.Colors.ok
         case .connecting, .scanning: return AppTheme.Colors.warning
-        case .disconnected: return AppTheme.Colors.error
+        case .disconnected: return AppTheme.Colors.offline
         }
     }
 
     private var labelText: String {
         switch status {
-        case .connected: return isSimulated ? "Sim" : "Live"
-        case .connecting: return "Linking"
-        case .scanning: return "Scan"
-        case .disconnected: return "Offline"
+        case .connected:
+            let hz = actualRateHz >= 0.5 ? Int(actualRateHz.rounded()) : 0
+            let prefix = isSimulated ? "Sim" : "Live"
+            return hz > 0 ? "\(prefix) \(hz) Hz" : prefix
+        case .connecting:
+            return "Connecting"
+        case .scanning:
+            return "Scanning"
+        case .disconnected:
+            return "Offline"
         }
     }
 
@@ -29,16 +36,16 @@ struct ConnectionStatusPill: View {
                     .fill(dotColor)
                     .frame(width: 7, height: 7)
                 Text(labelText)
-                    .font(.caption.weight(.medium))
+                    .font(AppTheme.Fonts.tabularCaption.weight(.medium))
                     .foregroundStyle(AppTheme.Colors.textPrimary)
+                    .lineLimit(1)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(AppTheme.Colors.card, in: Capsule())
-            .overlay(Capsule().stroke(AppTheme.Colors.track, lineWidth: 1))
+            .background(AppTheme.Colors.elevated, in: Capsule())
         }
         .frame(minHeight: 44)
-        .accessibilityLabel("Adapter status: \(status.label)")
+        .accessibilityLabel("Connection status: \(labelText). Double tap to open connection settings.")
     }
 }
 

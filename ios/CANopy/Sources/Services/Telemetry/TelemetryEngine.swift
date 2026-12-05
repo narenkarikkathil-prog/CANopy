@@ -1,9 +1,27 @@
 import Foundation
 import UIKit
 
+enum ConnectionInitStage: String, Sendable {
+    case findingAdapter = "Finding adapter"
+    case waking = "Waking"
+    case configuring = "Configuring"
+    case startingTelemetry = "Starting telemetry"
+
+    var stepIndex: Int {
+        switch self {
+        case .findingAdapter: return 0
+        case .waking: return 1
+        case .configuring: return 2
+        case .startingTelemetry: return 3
+        }
+    }
+}
+
 @Observable
 final class TelemetryEngine: @unchecked Sendable {
     private(set) var connectionStatus: BLEConnectionStatus = .disconnected
+    private(set) var initStage: ConnectionInitStage?
+    private(set) var lastUpdatedAt: Date?
     private(set) var isSimulated = false
     private(set) var connectedDeviceName: String?
     private(set) var capabilities: AdapterCapabilities?
@@ -59,8 +77,10 @@ final class TelemetryEngine: @unchecked Sendable {
         await disconnect()
         isSimulated = true
         connectionStatus = .connecting
+        initStage = .findingAdapter
         let mock = MockOBDTransport()
         await elmClient.attach(transport: mock)
+        initStage = .waking
         await finishConnect(deviceName: mock.deviceName, protocolNumber: protocolNumber, commandsProvider: commandsProvider)
     }
 
@@ -68,18 +88,23 @@ final class TelemetryEngine: @unchecked Sendable {
         await disconnect()
         isSimulated = false
         connectionStatus = .connecting
+        initStage = .findingAdapter
         try await bleManager.connect(to: peripheralId)
         await elmClient.attach(transport: bleManager)
+        initStage = .waking
         await finishConnect(deviceName: bleManager.deviceName, protocolNumber: protocolNumber, commandsProvider: commandsProvider)
     }
 
     private func finishConnect(deviceName: String, protocolNumber: String, commandsProvider: @escaping @Sendable () -> [OBDCommand]) async {
         do {
+            await MainActor.run { self.initStage = .configuring }
             let caps = try await elmClient.initializeAdapter(preferredProtocol: protocolNumber)
             await MainActor.run {
+                self.initStage = .startingTelemetry
                 self.capabilities = caps
                 self.connectedDeviceName = deviceName
                 self.connectionStatus = .connected
+                self.initStage = nil
                 UIApplication.shared.isIdleTimerDisabled = true
                 if UserDefaults.standard.integer(forKey: "canopy_polling_rate_hz") == 0 {
                     self.pollingRateHz = caps.isSTN ? 20 : (caps.supportsAT2 ? 12 : 10)
@@ -90,6 +115,7 @@ final class TelemetryEngine: @unchecked Sendable {
             await MainActor.run {
                 self.appendLog(.error, error.localizedDescription)
                 self.connectionStatus = .disconnected
+                self.initStage = nil
             }
             await elmClient.detach()
         }
@@ -102,6 +128,7 @@ final class TelemetryEngine: @unchecked Sendable {
         await elmClient.detach()
         await MainActor.run {
             self.connectionStatus = .disconnected
+            self.initStage = nil
             self.isSimulated = false
             self.connectedDeviceName = nil
             self.capabilities = nil
@@ -298,6 +325,7 @@ final class TelemetryEngine: @unchecked Sendable {
                 self.liveValues = valuesCopy
                 self.historyBuffers = historyCopy
                 self.actualRateHz = rate
+                self.lastUpdatedAt = now
             }
         }
     }

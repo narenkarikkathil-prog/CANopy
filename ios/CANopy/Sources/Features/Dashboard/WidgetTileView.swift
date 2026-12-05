@@ -2,13 +2,33 @@ import Charts
 import SwiftUI
 
 struct WidgetTileView: View {
+    let engine: TelemetryEngine
     let widget: WidgetConfig
     let command: OBDCommand?
-    let value: Double?
-    let history: [TelemetryPoint]
+    var isEditing: Bool = false
+    var onRemove: (() -> Void)? = nil
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var value: Double? {
+        engine.liveValues[widget.signalSourceId]
+    }
+
+    private var history: [TelemetryPoint] {
+        engine.historyBuffers[widget.signalSourceId] ?? []
+    }
+
+    private var isLive: Bool {
+        engine.connectionStatus == .connected
+    }
+
+    private var isStale: Bool {
+        guard value != nil, let last = engine.lastUpdatedAt else { return false }
+        return !isLive || Date().timeIntervalSince(last) > 5
+    }
 
     private var displayValue: String {
-        guard let value else { return "—" }
+        guard let value else { return "No data yet" }
         switch widget.precision {
         case .dec0: return String(format: "%.0f", value)
         case .dec1: return String(format: "%.1f", value)
@@ -38,69 +58,115 @@ struct WidgetTileView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-            HStack(spacing: 4) {
+            HStack(alignment: .top, spacing: AppTheme.Spacing.xs) {
                 Text(command?.commandName ?? "Unknown Signal")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(AppTheme.Colors.textMuted)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+
                 Spacer(minLength: 0)
+
+                if isEditing, let onRemove {
+                    Button(action: onRemove) {
+                        Image(systemName: "minus.circle.fill")
+                            .font(.body)
+                            .foregroundStyle(AppTheme.Colors.critical)
+                    }
+                    .buttonStyle(.plain)
+                    .frame(minWidth: 32, minHeight: 32)
+                    .accessibilityLabel("Remove \(command?.commandName ?? "signal")")
+                }
             }
 
             Spacer(minLength: 0)
 
             switch widget.type {
-            case .gauge:
-                gaugeBody
-            case .lineGraph:
-                sparklineBody
             case .numeric:
-                numericBody
+                smallValueBody
+            case .gauge:
+                mediumGaugeBody
+            case .lineGraph:
+                wideChartBody
+            }
+
+            if isStale, let last = engine.lastUpdatedAt {
+                Text("Updated \(last, style: .relative)")
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.Colors.textMuted)
+                    .lineLimit(1)
             }
         }
         .padding(AppTheme.Spacing.md)
-        .frame(height: 150)
+        .frame(minHeight: widget.type == .lineGraph ? 164 : 152, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AppTheme.Colors.card, in: RoundedRectangle(cornerRadius: AppTheme.Radius.tile, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.tile, style: .continuous)
-                .stroke(AppTheme.Colors.track, lineWidth: 1)
-        )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(command?.commandName ?? "Signal"): \(displayValue) \(unitText)")
+        .accessibilityLabel(accessibilityText)
     }
 
-    private var numericBody: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(displayValue)
-                .font(AppTheme.Fonts.metricValue(30))
-                .foregroundStyle(AppTheme.Colors.textPrimary)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-            if !unitText.isEmpty {
-                Text(unitText)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.Colors.textMuted)
+    private var accessibilityText: String {
+        let name = command?.commandName ?? "Signal"
+        guard value != nil else {
+            return "\(name), no data yet, \(isLive ? "live" : "offline")"
+        }
+        let unit = unitText.isEmpty ? "" : " \(unitText)"
+        let state = isLive ? "live" : "stale"
+        return "\(name), \(displayValue)\(unit), \(state)"
+    }
+
+    private var smallValueBody: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+            if value != nil {
+                HStack(alignment: .firstTextBaseline, spacing: AppTheme.Spacing.xs) {
+                    Text(displayValue)
+                        .font(AppTheme.Fonts.metric(.title))
+                        .foregroundStyle(isStale ? AppTheme.Colors.textMuted : AppTheme.Colors.textPrimary)
+                        .minimumScaleFactor(0.65)
+                        .lineLimit(1)
+
+                    if !unitText.isEmpty {
+                        Text(unitText)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.Colors.textMuted)
+                            .lineLimit(1)
+                    }
+                }
+            } else {
+                Text("No data yet")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.Colors.textMuted.opacity(0.75))
+            }
+
+            if isLive, history.count >= 2 {
+                ThinSparkline(values: history.suffix(30).map(\.value), color: widget.accentColor.color)
+                    .frame(height: 24)
             }
         }
     }
 
-    private var gaugeBody: some View {
-        VStack(spacing: 6) {
-            ZStack {
-                Circle()
-                    .trim(from: 0.15, to: 0.85)
-                    .stroke(AppTheme.Colors.track, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                    .rotationEffect(.degrees(90))
-                Circle()
-                    .trim(from: 0.15, to: 0.15 + 0.70 * progress)
-                    .stroke(widget.accentColor.color, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                    .rotationEffect(.degrees(90))
-                    .animation(.easeOut(duration: 0.15), value: progress)
+    private var mediumGaugeBody: some View {
+        ZStack {
+            Circle()
+                .trim(from: 0.15, to: 0.85)
+                .stroke(AppTheme.Colors.track, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                .rotationEffect(.degrees(90))
 
-                VStack(spacing: 0) {
+            Circle()
+                .trim(from: 0.15, to: 0.15 + 0.70 * progress)
+                .stroke(
+                    value == nil ? AppTheme.Colors.track : widget.accentColor.color,
+                    style: StrokeStyle(lineWidth: 7, lineCap: .round)
+                )
+                .rotationEffect(.degrees(90))
+                .animation(AppTheme.Motion.quick(reduceMotion: reduceMotion), value: progress)
+
+            VStack(spacing: 2) {
+                if value != nil {
                     Text(displayValue)
-                        .font(AppTheme.Fonts.metricValue(20))
-                        .foregroundStyle(AppTheme.Colors.textPrimary)
+                        .font(AppTheme.Fonts.metric(.title3))
+                        .foregroundStyle(isStale ? AppTheme.Colors.textMuted : AppTheme.Colors.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     if !unitText.isEmpty {
@@ -108,37 +174,98 @@ struct WidgetTileView: View {
                             .font(.caption2)
                             .foregroundStyle(AppTheme.Colors.textMuted)
                     }
+                } else {
+                    Text("No data")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.Colors.textMuted.opacity(0.75))
                 }
             }
-            .frame(height: 88)
         }
+        .frame(height: 86)
+        .frame(maxWidth: .infinity)
     }
 
-    private var sparklineBody: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(displayValue)
-                    .font(AppTheme.Fonts.metricValue(22))
-                    .foregroundStyle(AppTheme.Colors.textPrimary)
-                    .lineLimit(1)
-                if !unitText.isEmpty {
-                    Text(unitText)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.Colors.textMuted)
+    private var wideChartBody: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Spacing.xs) {
+                if value != nil {
+                    Text(displayValue)
+                        .font(AppTheme.Fonts.metric(.title))
+                        .foregroundStyle(isStale ? AppTheme.Colors.textMuted : AppTheme.Colors.textPrimary)
+                        .lineLimit(1)
+                    if !unitText.isEmpty {
+                        Text(unitText)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.Colors.textMuted)
+                    }
+                } else {
+                    Text("No data yet")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.Colors.textMuted.opacity(0.75))
                 }
+                Spacer()
+                Text("\(Int(minVal))–\(Int(maxVal)) \(unitText)")
+                    .font(AppTheme.Fonts.tabularCaption)
+                    .foregroundStyle(AppTheme.Colors.textMuted)
             }
 
-            Chart(history.suffix(40)) { pt in
-                LineMark(
-                    x: .value("Time", pt.timestamp),
-                    y: .value("Value", pt.value)
-                )
-                .foregroundStyle(widget.accentColor.color)
-                .interpolationMethod(.catmullRom)
+            if history.count >= 2 {
+                Chart(history.suffix(60)) { pt in
+                    AreaMark(
+                        x: .value("Time", pt.timestamp),
+                        y: .value("Value", pt.value)
+                    )
+                    .foregroundStyle(widget.accentColor.color.opacity(0.14))
+                    LineMark(
+                        x: .value("Time", pt.timestamp),
+                        y: .value("Value", pt.value)
+                    )
+                    .foregroundStyle(widget.accentColor.color)
+                    .interpolationMethod(.catmullRom)
+                }
+                .chartXAxis(.hidden)
+                .chartYAxis(.hidden)
+                .frame(height: 64)
+            } else {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(AppTheme.Colors.elevated)
+                    .frame(height: 44)
+                    .overlay(
+                        Text(isLive ? "Collecting samples…" : "Waiting for telemetry")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.Colors.textMuted)
+                    )
             }
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
-            .frame(height: 54)
         }
+    }
+}
+
+private struct ThinSparkline: View {
+    let values: [Double]
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            if values.count >= 2 {
+                let minV = values.min() ?? 0
+                let maxV = values.max() ?? 1
+                let span = max(maxV - minV, 0.0001)
+
+                Path { path in
+                    for (idx, val) in values.enumerated() {
+                        let x = geo.size.width * CGFloat(idx) / CGFloat(values.count - 1)
+                        let norm = (val - minV) / span
+                        let y = geo.size.height * (1 - CGFloat(norm))
+                        if idx == 0 {
+                            path.move(to: CGPoint(x: x, y: y))
+                        } else {
+                            path.addLine(to: CGPoint(x: x, y: y))
+                        }
+                    }
+                }
+                .stroke(color, style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
