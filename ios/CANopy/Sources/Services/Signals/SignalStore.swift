@@ -142,6 +142,13 @@ final class SignalStore {
         PersistenceStore.shared.save(customCommands, fileName: "custom_commands.json")
     }
 
+    func deleteImportedFile(id: String) {
+        importedFiles.removeAll { $0.id == id }
+        customCommands.removeAll { $0.sourceCsvId == id }
+        PersistenceStore.shared.save(importedFiles, fileName: "uploaded_csvs.json")
+        PersistenceStore.shared.save(customCommands, fileName: "custom_commands.json")
+    }
+
     func importCSV(text: String, fileName: String) -> CSVImportResult {
         let csvId = UUID().uuidString
         let result = CSVSignalImporter.parse(csvText: text, fileName: fileName, csvId: csvId)
