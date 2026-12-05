@@ -6,6 +6,7 @@ struct ConnectionView: View {
     let widgetStore: WidgetStore
 
     @State private var showScannerSheet = false
+    @State private var showConnectionHelp = false
     @State private var showAdvancedRate = false
     @State private var showHardwareProfile = false
     @State private var isBenchmarking = false
@@ -15,12 +16,38 @@ struct ConnectionView: View {
 
     private let presets = [2, 5, 10, 15, 20]
 
+    private var statusColor: Color {
+        switch engine.connectionStatus {
+        case .connected: return AppTheme.Colors.ok
+        case .connecting, .scanning: return AppTheme.Colors.warning
+        case .disconnected: return AppTheme.Colors.offline
+        }
+    }
+
+    private var statusIcon: String {
+        switch engine.connectionStatus {
+        case .connected: return "checkmark.circle.fill"
+        case .connecting, .scanning: return "dot.radiowaves.left.and.right"
+        case .disconnected: return "antenna.radiowaves.left.and.right.slash"
+        }
+    }
+
+    private var stateTitle: String {
+        switch engine.connectionStatus {
+        case .connected: return engine.isSimulated ? "Demo Live" : "Connected"
+        case .connecting: return "Connecting"
+        case .scanning: return "Scanning"
+        case .disconnected: return "Offline"
+        }
+    }
+
     var body: some View {
         Form {
-            connectionSection
+            statusCardSection
             pollingRateSection
-            hardwareSection
+            demoSection
             appSettingsSection
+            hardwareSection
             developerSection
         }
         .scrollContentBackground(.hidden)
@@ -29,28 +56,62 @@ struct ConnectionView: View {
         .sheet(isPresented: $showScannerSheet) {
             BLEScannerSheet(engine: engine, signalStore: signalStore, widgetStore: widgetStore)
         }
+        .sheet(isPresented: $showConnectionHelp) {
+            connectionHelpSheet
+        }
     }
 
-    private var connectionSection: some View {
+    private var statusCardSection: some View {
         Section {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(engine.connectedDeviceName ?? "OBDLink MX+ / BLE")
-                        .font(.headline)
-                    Text(engine.connectionStatus.label)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.Colors.textMuted)
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    Image(systemName: statusIcon)
+                        .font(.title2)
+                        .foregroundStyle(statusColor)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(stateTitle)
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(AppTheme.Colors.textPrimary)
+                        Text(engine.connectedDeviceName ?? "No adapter selected")
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.Colors.textMuted)
+                    }
+                    Spacer()
                 }
-                Spacer()
+
                 if engine.connectionStatus == .connected {
-                    Button("Disconnect") {
+                    HStack(spacing: AppTheme.Spacing.md) {
+                        if let caps = engine.capabilities {
+                            Label(caps.identity, systemImage: "cpu")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.Colors.textMuted)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Text(String(format: "%.1f Hz", engine.actualRateHz))
+                            .font(AppTheme.Fonts.tabularCaption.weight(.semibold))
+                            .foregroundStyle(AppTheme.Colors.ok)
+                    }
+                }
+
+                if engine.connectionStatus == .connecting, let stage = engine.initStage {
+                    initProgressView(current: stage)
+                }
+
+                if engine.connectionStatus == .connected {
+                    Button {
                         Haptics.impact(.medium)
                         Task { await engine.disconnect() }
+                    } label: {
+                        Text("Disconnect")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 44)
                     }
                     .buttonStyle(.bordered)
-                    .tint(AppTheme.Colors.error)
+                    .tint(AppTheme.Colors.critical)
                 } else {
-                    Button("Connect") {
+                    Button {
                         Haptics.impact(.light)
                         if engine.isSimulated {
                             connectSim()
@@ -58,25 +119,55 @@ struct ConnectionView: View {
                             engine.bleManager.startScan()
                             showScannerSheet = true
                         }
+                    } label: {
+                        Text("Connect")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.Colors.accentForeground)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 44)
+                            .background(AppTheme.Colors.accent, in: RoundedRectangle(cornerRadius: AppTheme.Radius.chip, style: .continuous))
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(AppTheme.Colors.accent)
+                    .buttonStyle(.plain)
+                    .disabled(engine.connectionStatus == .connecting)
+                }
+
+                Button("Having trouble?") {
+                    showConnectionHelp = true
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.Colors.accent)
+                .frame(minHeight: 32)
+            }
+            .padding(.vertical, AppTheme.Spacing.xs)
+        }
+    }
+
+    private func initProgressView(current: ConnectionInitStage) -> some View {
+        let stages: [ConnectionInitStage] = [.findingAdapter, .waking, .configuring, .startingTelemetry]
+        return VStack(alignment: .leading, spacing: 6) {
+            ForEach(stages, id: \.rawValue) { stage in
+                let done = stage.stepIndex < current.stepIndex
+                let active = stage == current
+                HStack(spacing: 8) {
+                    if done {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(AppTheme.Colors.ok)
+                    } else if active {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: "circle")
+                            .foregroundStyle(AppTheme.Colors.textMuted.opacity(0.5))
+                    }
+                    Text(stage.rawValue)
+                        .font(.caption.weight(active ? .semibold : .regular))
+                        .foregroundStyle(active || done ? AppTheme.Colors.textPrimary : AppTheme.Colors.textMuted)
                 }
             }
-            .padding(.vertical, 4)
-
-            Toggle("Simulate Adapter (Offline Demo)", isOn: Binding(
-                get: { engine.isSimulated },
-                set: { enabled in
-                    Haptics.selection()
-                    if enabled {
-                        connectSim()
-                    } else if engine.isSimulated {
-                        Task { await engine.disconnect() }
-                    }
-                }
-            ))
         }
+        .padding(AppTheme.Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.Colors.elevated, in: RoundedRectangle(cornerRadius: AppTheme.Radius.chip, style: .continuous))
     }
 
     private var pollingRateSection: some View {
@@ -94,7 +185,19 @@ struct ConnectionView: View {
             }
             .pickerStyle(.segmented)
 
-            DisclosureGroup("Advanced (\(engine.pollingRateHz) req/s)", isExpanded: $showAdvancedRate) {
+            if engine.connectionStatus == .connected {
+                HStack {
+                    Text("Achieved vs Requested")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.Colors.textMuted)
+                    Spacer()
+                    Text(String(format: "%.1f / %d Hz", engine.actualRateHz, engine.pollingRateHz))
+                        .font(AppTheme.Fonts.tabularCaption.weight(.medium))
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+                }
+            }
+
+            DisclosureGroup("Custom rate (\(engine.pollingRateHz) Hz)", isExpanded: $showAdvancedRate) {
                 VStack(alignment: .leading, spacing: 6) {
                     Slider(
                         value: Binding(
@@ -105,17 +208,52 @@ struct ConnectionView: View {
                         step: 1
                     )
                     .tint(AppTheme.Colors.accent)
-                    HStack {
-                        Text("Target: \(engine.pollingRateHz) Hz")
-                        Spacer()
-                        Text(String(format: "Live: %.1f req/s", engine.actualRateHz))
-                    }
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.Colors.textMuted)
+                    Text("Requested: \(engine.pollingRateHz) req/s")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.Colors.textMuted)
                 }
             }
         } header: {
             Text("Polling Rate")
+        }
+    }
+
+    private var demoSection: some View {
+        Section("Demo") {
+            Toggle("Simulate Adapter (Offline Demo)", isOn: Binding(
+                get: { engine.isSimulated },
+                set: { enabled in
+                    Haptics.selection()
+                    if enabled {
+                        connectSim()
+                    } else if engine.isSimulated {
+                        Task { await engine.disconnect() }
+                    }
+                }
+            ))
+        }
+    }
+
+    private var appSettingsSection: some View {
+        Section("App") {
+            Picker("Appearance", selection: $appearanceRaw) {
+                ForEach(AppearanceMode.allCases) { mode in
+                    Text(mode.label).tag(mode.rawValue)
+                }
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: appearanceRaw) { _, _ in
+                Haptics.selection()
+            }
+
+            if let onReplayTutorial {
+                Button {
+                    Haptics.impact(.light)
+                    onReplayTutorial()
+                } label: {
+                    Label("Replay Welcome Tutorial", systemImage: "sparkles.rectangle.stack")
+                }
+            }
         }
     }
 
@@ -154,29 +292,7 @@ struct ConnectionView: View {
                 }
                 .disabled(engine.connectionStatus != .connected || isBenchmarking)
             }
-        }
-    }
-
-    private var appSettingsSection: some View {
-        Section("App Settings") {
-            Picker("Appearance", selection: $appearanceRaw) {
-                ForEach(AppearanceMode.allCases) { mode in
-                    Text(mode.label).tag(mode.rawValue)
-                }
-            }
-            .pickerStyle(.segmented)
-            .onChange(of: appearanceRaw) { _, _ in
-                Haptics.selection()
-            }
-
-            if let onReplayTutorial {
-                Button {
-                    Haptics.impact(.light)
-                    onReplayTutorial()
-                } label: {
-                    Label("Replay Welcome Tutorial", systemImage: "sparkles.rectangle.stack")
-                }
-            }
+            .foregroundStyle(AppTheme.Colors.textMuted)
         }
     }
 
@@ -186,8 +302,31 @@ struct ConnectionView: View {
                 ATConsoleView(engine: engine)
             } label: {
                 Label("AT Diagnostic Console", systemImage: "terminal")
+                    .foregroundStyle(AppTheme.Colors.textMuted)
             }
         }
+    }
+
+    private var connectionHelpSheet: some View {
+        NavigationStack {
+            List {
+                Section("Quick Checklist") {
+                    Text("1. Plug the OBD-II adapter firmly into the 16-pin port under the dash.")
+                    Text("2. Turn the vehicle ignition ON (or start the engine/EV ready mode).")
+                    Text("3. Make sure Bluetooth is enabled in iOS Settings.")
+                    Text("4. Tap Connect and pick your adapter from the scan list—no iOS Settings pairing is needed for BLE adapters.")
+                }
+                .font(.subheadline)
+            }
+            .navigationTitle("Connection Help")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { showConnectionHelp = false }
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 
     private func connectSim() {
