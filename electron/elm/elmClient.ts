@@ -221,7 +221,7 @@ export class ElmClient {
       const l0 = await this.send('AT L0', 1000);
       supportsL0 = !l0.includes('?');
     } catch {
-      supportsL0 = false;
+      // ignore
     }
 
     let supportsS0 = false;
@@ -229,7 +229,7 @@ export class ElmClient {
       const s0 = await this.send('AT S0', 1000);
       supportsS0 = !s0.includes('?');
     } catch {
-      supportsS0 = false;
+      // ignore
     }
 
     await this.send('AT H1', 1200);
@@ -275,7 +275,7 @@ export class ElmClient {
       const at2 = await this.send('AT AT2', 1000);
       supportsAT2 = Boolean(at2 && !at2.includes('?') && at2.toUpperCase().includes('OK'));
     } catch {
-      supportsAT2 = false;
+      // ignore
     }
 
     // STN high-speed baud switching on USB serial

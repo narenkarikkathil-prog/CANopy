@@ -110,7 +110,7 @@ export async function runFullDiagnostics(sender: CommandSender): Promise<Diagnos
     const rBytes = extractDataBytes(rResp, '0101');
     readiness = parseReadinessMonitors(rBytes);
   } catch {
-    readiness = [];
+    // ignore
   }
 
   const supportedPids: string[] = [];

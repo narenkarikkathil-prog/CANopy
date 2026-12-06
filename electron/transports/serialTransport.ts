@@ -163,7 +163,7 @@ export class SerialTransport extends BaseTransport {
       const mapped = this.mapSerialError(lastError ?? err, portPath);
       this.emitError(mapped);
       this.emitState('error');
-      throw new Error(mapped.message);
+      throw new Error(mapped.message, { cause: err });
     }
   }
 
