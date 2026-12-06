@@ -15,7 +15,6 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -b --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "preview": "vite preview",
-    "postinstall": "electron-builder install-app-deps",
     "electron:dev": "npm run build:electron && concurrently \"npm run dev\" \"wait-on http://localhost:5173 && ELECTRON_DEV=1 electron .\"",
     "win:build": "npm run build && electron-builder --win"
   },

@@ -3,6 +3,7 @@ productName: CANopy
 copyright: Copyright © 2026 CANopy Contributors
 directories:
   output: release
+npmRebuild: false
 files:
   - dist/**/*
   - dist-electron/**/*
