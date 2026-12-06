@@ -130,12 +130,15 @@ export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
       set((prev) => {
         const nextHistory = { ...prev.history };
         for (const [sigId, val] of Object.entries(batch.values)) {
-          const arr = nextHistory[sigId] ? [...nextHistory[sigId]] : [];
+          let arr = nextHistory[sigId];
+          if (!arr) {
+            arr = [];
+            nextHistory[sigId] = arr;
+          }
           arr.push({ t: tSec, v: val });
           if (arr.length > MAX_RING_POINTS) {
-            arr.splice(0, arr.length - MAX_RING_POINTS);
+            arr.shift();
           }
-          nextHistory[sigId] = arr;
         }
 
         let nextAlerts = prev.recentAlerts;

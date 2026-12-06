@@ -1,21 +1,36 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { VehicleProvider } from './context/VehicleContext';
 import { AppNav, type NavTab } from './features/layout/AppNav';
 import { CommandPalette } from './features/layout/CommandPalette';
 import { ToastHost } from './features/layout/ToastHost';
 import { TopHeader } from './features/layout/TopHeader';
 import { DesktopDashboardView } from './features/dashboard/DesktopDashboardView';
-import { CommandsView } from './features/signals/CommandsView';
-import { ConnectionView } from './features/connection/ConnectionView';
-import { CanMonitorView } from './features/can-monitor/CanMonitorView';
-import { DiagnosticsView } from './features/diagnostics/DiagnosticsView';
-import { ReplayView } from './features/replay/ReplayView';
-import { SettingsView } from './features/settings/SettingsView';
-import { HelpView } from './features/help/HelpView';
 import { applyPlatformClass } from './services/platform';
 import { useConnectionStore } from './stores/useConnectionStore';
 import { useTelemetryStore } from './stores/useTelemetryStore';
 import { useWorkspaceStore } from './stores/useWorkspaceStore';
+
+const CommandsView = lazy(() =>
+  import('./features/signals/CommandsView').then((m) => ({ default: m.CommandsView }))
+);
+const ConnectionView = lazy(() =>
+  import('./features/connection/ConnectionView').then((m) => ({ default: m.ConnectionView }))
+);
+const CanMonitorView = lazy(() =>
+  import('./features/can-monitor/CanMonitorView').then((m) => ({ default: m.CanMonitorView }))
+);
+const DiagnosticsView = lazy(() =>
+  import('./features/diagnostics/DiagnosticsView').then((m) => ({ default: m.DiagnosticsView }))
+);
+const ReplayView = lazy(() =>
+  import('./features/replay/ReplayView').then((m) => ({ default: m.ReplayView }))
+);
+const SettingsView = lazy(() =>
+  import('./features/settings/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const HelpView = lazy(() =>
+  import('./features/help/HelpView').then((m) => ({ default: m.HelpView }))
+);
 
 export const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
@@ -71,14 +86,16 @@ export const AppContent: React.FC = () => {
           />
         )}
         <main className="canopy-content-container">
-          {activeTab === 'dashboard' && <DesktopDashboardView />}
-          {activeTab === 'commands' && <CommandsView />}
-          {activeTab === 'ble' && <ConnectionView onNavigateToHelp={() => setActiveTab('help')} />}
-          {activeTab === 'monitor' && <CanMonitorView />}
-          {activeTab === 'diagnostics' && <DiagnosticsView />}
-          {activeTab === 'replay' && <ReplayView />}
-          {activeTab === 'settings' && <SettingsView />}
-          {activeTab === 'help' && <HelpView />}
+          <Suspense fallback={<div className="connection-card" style={{ padding: 24 }}>Loading view…</div>}>
+            {activeTab === 'dashboard' && <DesktopDashboardView />}
+            {activeTab === 'commands' && <CommandsView />}
+            {activeTab === 'ble' && <ConnectionView onNavigateToHelp={() => setActiveTab('help')} />}
+            {activeTab === 'monitor' && <CanMonitorView />}
+            {activeTab === 'diagnostics' && <DiagnosticsView />}
+            {activeTab === 'replay' && <ReplayView />}
+            {activeTab === 'settings' && <SettingsView />}
+            {activeTab === 'help' && <HelpView />}
+          </Suspense>
         </main>
       </div>
 
