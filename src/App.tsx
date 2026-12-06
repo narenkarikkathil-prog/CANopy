@@ -6,9 +6,8 @@ import { AppNav, type NavTab } from './components/layout/AppNav';
 import { TopHeader } from './components/layout/TopHeader';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { CommandsView } from './components/commands/CommandsView';
-import { BLEConnectionView } from './components/ble/BLEConnectionView';
+import { ConnectionView } from './components/connection/ConnectionView';
 import { HelpView } from './components/help/HelpView';
-import { ElectronDevicePicker } from './components/ble/ElectronDevicePicker';
 import { applyPlatformClass } from './services/platform';
 
 export const AppContent: React.FC = () => {
@@ -32,7 +31,7 @@ export const AppContent: React.FC = () => {
         <main className="canopy-content-container">
           {activeTab === 'dashboard' && <DashboardView />}
           {activeTab === 'commands' && <CommandsView />}
-          {activeTab === 'ble' && <BLEConnectionView onNavigateToHelp={() => setActiveTab('help')} />}
+          {activeTab === 'ble' && <ConnectionView onNavigateToHelp={() => setActiveTab('help')} />}
           {activeTab === 'help' && <HelpView />}
         </main>
       </div>
@@ -46,7 +45,6 @@ export const App: React.FC = () => {
       <WidgetProvider>
         <BLEProvider>
           <AppContent />
-          <ElectronDevicePicker />
         </BLEProvider>
       </WidgetProvider>
     </VehicleProvider>

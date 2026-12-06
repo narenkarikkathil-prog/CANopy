@@ -2,6 +2,12 @@ import type { ATLogEntry } from '../types/ble';
 import { validateCommandSafety } from './obdbParser';
 import { executeAdapterInit, type OBDTransport, type AdapterCapabilities } from './adapterInit';
 
+// Legacy Web Bluetooth types (removed in Step 3 when polling moves to main process)
+type BluetoothDevice = any;
+type BluetoothRemoteGATTServer = any;
+type BluetoothRemoteGATTService = any;
+type BluetoothRemoteGATTCharacteristic = any;
+
 // Comprehensive catalog of BLE UUIDs used across commercial & hobbyist OBD-II dongles
 // 1. Nordic Semiconductor UART Service (NUS) — Vgate iCar Pro, Veepeak OBDCheck BLE+, Konnwei, LELink, Tonwon
 export const NORDIC_UART_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
@@ -135,7 +141,8 @@ export class BLEService implements OBDTransport {
       this.log('info', 'iOS / Bluefy detected: opening BLE adapter chooser...');
       try {
         // On Bluefy / iOS, acceptAllDevices with strictly string optionalServices reliably lists all OBD dongles
-        this.device = await navigator.bluetooth.requestDevice({
+        const bt = (navigator as any).bluetooth;
+        this.device = await bt.requestDevice({
           acceptAllDevices: true,
           optionalServices: ALL_OBD_SERVICES,
         });
@@ -145,7 +152,8 @@ export class BLEService implements OBDTransport {
         }
         this.log('info', 'Retrying scan with OBD filters...');
         try {
-          this.device = await navigator.bluetooth.requestDevice({
+          const bt = (navigator as any).bluetooth;
+        this.device = await bt.requestDevice({
             filters: stringFilters,
             optionalServices: ALL_OBD_SERVICES,
           });
@@ -156,7 +164,8 @@ export class BLEService implements OBDTransport {
     } else {
       this.log('info', 'Scanning for BLE OBD-II adapters (OBDLink CX, Veepeak, Vgate, Carista, Generic BLE)...');
       try {
-        this.device = await navigator.bluetooth.requestDevice({
+        const bt = (navigator as any).bluetooth;
+        this.device = await bt.requestDevice({
           filters: stringFilters,
           optionalServices: ALL_OBD_SERVICES,
         });
@@ -167,7 +176,8 @@ export class BLEService implements OBDTransport {
 
         this.log('info', 'Searching all nearby Bluetooth devices...');
         try {
-          this.device = await navigator.bluetooth.requestDevice({
+          const bt = (navigator as any).bluetooth;
+        this.device = await bt.requestDevice({
             acceptAllDevices: true,
             optionalServices: ALL_OBD_SERVICES,
           });

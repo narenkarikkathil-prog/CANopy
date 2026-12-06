@@ -2,9 +2,6 @@ import React, { createContext, useContext, useEffect, useRef, useState, useCallb
 import type { BLEConnectionStatus, ATLogEntry, ConnectionType, DataRateBenchmark } from '../types/ble';
 import type { LiveTelemetryMap, HistoryBufferMap, OBDCommand } from '../types/telemetry';
 import { BLEService } from '../services/bleService';
-import { CapacitorBLEService } from '../services/capacitorBleService';
-import { isCapacitorIOS } from '../services/platform';
-import { KeepAwake } from '@capacitor-community/keep-awake';
 import { SerialOBDService } from '../services/serialService';
 import { MockBLEService } from '../services/mockBleService';
 import type { AdapterCapabilities } from '../services/adapterInit';
@@ -223,7 +220,7 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const currentSnapshotRef = useRef<Record<string, number>>({});
   const recordingTimerRef = useRef<any>(null);
 
-  const bleServiceRef = useRef<BLEService | CapacitorBLEService | null>(null);
+  const bleServiceRef = useRef<BLEService | null>(null);
   const serialServiceRef = useRef<SerialOBDService | null>(null);
   const mockServiceRef = useRef<MockBLEService | null>(null);
   const capabilitiesRef = useRef<AdapterCapabilities | null>(null);
@@ -236,8 +233,8 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const unsupportedSignalsRef = useRef<Set<string>>(new Set());
   const failedSignalCountsRef = useRef<Map<string, number>>(new Map());
 
-  const isBLESupported = isCapacitorIOS() || (typeof navigator !== 'undefined' && 'bluetooth' in navigator);
-  const isSerialSupported = !isCapacitorIOS() && typeof navigator !== 'undefined' && 'serial' in navigator;
+  const isBLESupported = typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+  const isSerialSupported = typeof navigator !== 'undefined' && 'serial' in navigator;
 
   const addLog = useCallback((direction: ATLogEntry['direction'], text: string) => {
     const entry: ATLogEntry = {
@@ -275,9 +272,7 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isPollingRef.current = false;
     };
 
-    bleServiceRef.current = isCapacitorIOS()
-      ? new CapacitorBLEService(onBleLog, onBleDisconnect)
-      : new BLEService(onBleLog, onBleDisconnect);
+    bleServiceRef.current = new BLEService(onBleLog, onBleDisconnect);
 
     serialServiceRef.current = new SerialOBDService(
       (entry) => addLog(entry.direction, entry.text),
@@ -316,18 +311,7 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     mockServiceRef.current?.setCommandProvider(() => availableCommandsRef.current);
   }, [availableCommands]);
 
-  // Keep iOS screen awake while connected or actively recording telemetry
-  useEffect(() => {
-    if (!isCapacitorIOS()) return;
-    if (status === 'connected' || isRecording) {
-      KeepAwake.keepAwake().catch(() => {});
-    } else {
-      KeepAwake.allowSleep().catch(() => {});
-    }
-    return () => {
-      KeepAwake.allowSleep().catch(() => {});
-    };
-  }, [status, isRecording]);
+  // Desktop app manages power/sleep natively
 
   const getActiveService = useCallback(() => {
     if (isSimulated || connectionType === 'simulated') return mockServiceRef.current;
