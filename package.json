@@ -1,40 +1,39 @@
 {
   "name": "canopy",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
-  "main": "electron/main.cjs",
+  "main": "dist-electron/main.cjs",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build:electron": "tsc -p tsconfig.electron.json && node scripts/finalize-electron.mjs",
+    "build": "tsc -b && vite build && npm run build:electron",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "lint": "oxlint",
+    "typecheck": "tsc -b --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "preview": "vite preview",
-    "ios:sync": "npm run build && npx cap sync ios",
-    "ios:open": "npx cap open ios",
-    "electron:dev": "concurrently \"npm run dev\" \"wait-on http://localhost:5173 && ELECTRON_DEV=1 electron .\"",
+    "postinstall": "electron-builder install-app-deps",
+    "electron:dev": "npm run build:electron && concurrently \"npm run dev\" \"wait-on http://localhost:5173 && ELECTRON_DEV=1 electron .\"",
     "win:build": "npm run build && electron-builder --win"
   },
   "dependencies": {
-    "@capacitor-community/bluetooth-le": "^8.4.0",
-    "@capacitor-community/keep-awake": "^8.0.1",
-    "@capacitor/core": "^9.0.0",
-    "@capacitor/filesystem": "^9.0.0",
-    "@capacitor/share": "^9.0.2",
     "@fontsource/cormorant-garamond": "^5.3.0",
     "@fontsource/dm-sans": "^5.3.0",
     "@fontsource/newsreader": "^5.3.0",
+    "@stoprocent/noble": "^2.3.1",
     "@tabler/icons-react": "^3.48.0",
     "idb": "^8.0.3",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "serialport": "^13.0.0",
+    "zustand": "^5.0.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.0.0",
-    "@capacitor/ios": "^9.0.0",
+    "@electron/rebuild": "^3.7.2",
     "@types/node": "^24.13.3",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
-    "@types/web-bluetooth": "^0.0.21",
     "@vitejs/plugin-react": "^6.1.1",
     "concurrently": "^10.1.0",
     "electron": "^45.6.1",
@@ -42,6 +41,7 @@
     "oxlint": "^1.81.0",
     "typescript": "~6.0.2",
     "vite": "^8.3.0",
+    "vitest": "^3.1.1",
     "wait-on": "^9.5.1"
   }
 }

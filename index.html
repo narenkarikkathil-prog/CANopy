@@ -3,12 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws://localhost:* http://localhost:*;"
+    />
     <meta name="theme-color" content="#FAF9F6" />
-    <meta name="description" content="Canopy — A minimalist, refined vehicle-mounted web dashboard for live OBD-II telemetry over Bluetooth Low Energy" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <title>Canopy — OBD-II / BLE Telemetry Dashboard</title>
+    <meta name="description" content="CANopy — OBD-II & CAN Telemetry and Diagnostics for Windows" />
+    <title>CANopy — OBD-II &amp; CAN Telemetry</title>
   </head>
   <body>
     <div id="root"></div>
