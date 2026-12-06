@@ -52,8 +52,8 @@ export const CanMonitorView: React.FC = () => {
           <input
             type="text"
             className="at-input"
-            style={{ width: 130 }}
-            placeholder="Filter ID (e.g. 201)"
+            style={{ width: 190 }}
+            placeholder="Filter CAN ID (e.g. 201)"
             value={filterId}
             onChange={(e) => setFilterId(e.target.value)}
             aria-label="Filter CAN ID"

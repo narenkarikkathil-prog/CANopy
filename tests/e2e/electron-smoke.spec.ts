@@ -30,7 +30,7 @@ test('Electron app opens every screen, connects Simulator, adds widget, records 
     await window.getByRole('button', { name: /Record CSV/i }).click();
     await window.waitForTimeout(300);
     await window.getByRole('button', { name: /Stop Log/i }).click();
-    await window.getByRole('button', { name: /Stop \(/i }).click();
+    await window.getByRole('button', { name: 'Stop Live' }).click();
 
     // 3. Visit remaining screens: Signals, CAN Monitor, Diagnostics, Replay, Settings, Help
     await window.getByRole('button', { name: 'Signals', exact: true }).click();

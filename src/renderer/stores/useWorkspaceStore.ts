@@ -27,21 +27,21 @@ const DEFAULT_LAYOUTS: DashboardLayout[] = [
     id: 'default-street',
     name: 'Street / Daily',
     widgets: [
-      { id: 'w-rpm', type: 'gauge', signalId: 'std-010c', colSpan: 1, min: 0, max: 7000 },
-      { id: 'w-speed', type: 'numeric', signalId: 'std-010d', colSpan: 1, min: 0, max: 240 },
-      { id: 'w-coolant', type: 'bar', signalId: 'std-0105', colSpan: 1, min: -20, max: 130 },
-      { id: 'w-chart', type: 'lineGraph', signalId: 'std-010c', colSpan: 2, windowSec: 30 },
-      { id: 'w-table', type: 'table', signalId: 'std-0142', colSpan: 1 },
+      { id: 'w-rpm', type: 'gauge', signalId: 'std-010c', title: 'Engine RPM', colSpan: 1, min: 0, max: 7000 },
+      { id: 'w-speed', type: 'numeric', signalId: 'std-010d', title: 'Vehicle Speed', colSpan: 1, min: 0, max: 240 },
+      { id: 'w-coolant', type: 'bar', signalId: 'std-0105', title: 'Coolant Temp', colSpan: 1, min: -20, max: 130 },
+      { id: 'w-chart', type: 'lineGraph', signalId: 'std-0111', title: 'Throttle Position', colSpan: 2, windowSec: 30 },
+      { id: 'w-table', type: 'table', signalId: 'std-0142', title: 'Live Channels', colSpan: 1 },
     ],
   },
   {
     id: 'track-analysis',
     name: 'Track / Dyno',
     widgets: [
-      { id: 'w-t-rpm', type: 'lineGraph', signalId: 'std-010c', colSpan: 2, windowSec: 45 },
-      { id: 'w-t-thr', type: 'bar', signalId: 'std-0111', colSpan: 1, min: 0, max: 100 },
-      { id: 'w-t-spd', type: 'numeric', signalId: 'std-010d', colSpan: 1, min: 0, max: 260 },
-      { id: 'w-t-v', type: 'numeric', signalId: 'std-0142', colSpan: 1, min: 10, max: 16 },
+      { id: 'w-t-rpm', type: 'lineGraph', signalId: 'std-010c', title: 'Engine RPM', colSpan: 2, windowSec: 45 },
+      { id: 'w-t-thr', type: 'bar', signalId: 'std-0111', title: 'Throttle Position', colSpan: 1, min: 0, max: 100 },
+      { id: 'w-t-spd', type: 'numeric', signalId: 'std-010d', title: 'Vehicle Speed', colSpan: 1, min: 0, max: 260 },
+      { id: 'w-t-v', type: 'numeric', signalId: 'std-0142', title: 'Module Voltage', colSpan: 1, min: 10, max: 16 },
     ],
   },
 ];
@@ -69,7 +69,7 @@ interface WorkspaceStoreState {
 
 function loadLayouts(): DashboardLayout[] {
   try {
-    const raw = localStorage.getItem('canopy_desktop_layouts');
+    const raw = localStorage.getItem('canopy_desktop_layouts_v2');
     if (raw) {
       const parsed = JSON.parse(raw) as DashboardLayout[];
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -82,7 +82,7 @@ function loadLayouts(): DashboardLayout[] {
 
 function persistLayouts(layouts: DashboardLayout[]): void {
   try {
-    localStorage.setItem('canopy_desktop_layouts', JSON.stringify(layouts));
+    localStorage.setItem('canopy_desktop_layouts_v2', JSON.stringify(layouts));
   } catch {
     // ignore
   }

@@ -101,12 +101,12 @@ export class TelemetryEngine extends EventEmitter {
     let cycle = 0;
 
     while (this.polling && gen === this.pollGeneration && this.sender.isConnected()) {
-      const cycleStart = Date.now();
       const dueSignals = this.signals.filter((s) => isFastSignal(s) || cycle % 3 === 0);
       const list = dueSignals.length > 0 ? dueSignals : this.signals;
 
       for (const sig of list) {
-        if (!this.polling || !this.sender.isConnected()) break;
+        if (!this.polling || gen !== this.pollGeneration || !this.sender.isConnected()) break;
+        const reqStart = Date.now();
 
         const targetHeader = (sig.header || '7DF').trim().toUpperCase();
         if (targetHeader && targetHeader !== this.activeHeader) {
@@ -134,9 +134,9 @@ export class TelemetryEngine extends EventEmitter {
         }
 
         const minIntervalMs = 1000 / this.targetRateHz;
-        const elapsed = Date.now() - cycleStart;
-        if (elapsed < minIntervalMs) {
-          await sleep(Math.min(50, minIntervalMs - elapsed));
+        const waitMs = minIntervalMs - (Date.now() - reqStart);
+        if (waitMs > 1) {
+          await sleep(waitMs);
         }
       }
 
@@ -148,8 +148,8 @@ export class TelemetryEngine extends EventEmitter {
   }
 
   private computeActualRateHz(now: number): number {
-    this.requestTimestamps = this.requestTimestamps.filter((t) => now - t <= 2000);
-    return Math.round((this.requestTimestamps.length / 2) * 10) / 10;
+    this.requestTimestamps = this.requestTimestamps.filter((t) => now - t <= 1000);
+    return Math.round(this.requestTimestamps.length * 10) / 10;
   }
 
   private evaluateAlerts(now: number): AlertEvent[] {

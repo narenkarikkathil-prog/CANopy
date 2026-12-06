@@ -4168,3 +4168,68 @@ html.platform-electron :focus-visible {
   border: 1px dashed var(--track);
   border-radius: 14px;
 }
+
+/* ==========================================================================
+   DESKTOP RESPONSIVE LAYOUT & NAVIGATION POLISH (PHASE 4)
+   ========================================================================== */
+
+.dashboard-widget-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1120px) {
+  .dashboard-widget-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard-widget-grid {
+    grid-template-columns: 1fr;
+  }
+  .dashboard-widget-card {
+    grid-column: span 1 !important;
+  }
+}
+
+.canopy-nav .nav-item {
+  border: 1px solid transparent;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.canopy-nav .nav-item.active {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+  border-color: rgba(188, 154, 112, 0.35);
+}
+
+.canopy-nav .nav-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1000px) {
+  .canopy-nav {
+    width: 68px !important;
+    min-width: 68px !important;
+    padding: 16px 10px !important;
+    align-items: center;
+  }
+  .canopy-nav .brand-text,
+  .canopy-nav .nav-label {
+    display: none !important;
+  }
+  .canopy-nav .nav-item {
+    justify-content: center;
+    padding: 10px !important;
+    width: 44px;
+    height: 44px;
+  }
+  .canopy-top-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}

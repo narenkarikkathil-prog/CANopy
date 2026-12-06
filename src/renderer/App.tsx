@@ -20,7 +20,7 @@ export const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const initConnection = useConnectionStore((s) => s.initListeners);
   const initTelemetry = useTelemetryStore((s) => s.initTelemetryListeners);
-  const { theme, isFullscreenDash, setCommandPaletteOpen } = useWorkspaceStore();
+  const { theme, isFullscreenDash } = useWorkspaceStore();
 
   const isPopout =
     typeof window !== 'undefined' &&
@@ -82,28 +82,6 @@ export const AppContent: React.FC = () => {
       </div>
 
       <CommandPalette onNavigate={(tab) => setActiveTab(tab as NavTab)} />
-      {!isFullscreenDash && (
-        <button
-          type="button"
-          onClick={() => setCommandPaletteOpen(true)}
-          title="Command Palette (Ctrl+K)"
-          style={{
-            position: 'fixed',
-            bottom: 14,
-            right: 16,
-            padding: '5px 12px',
-            borderRadius: 999,
-            border: '1px solid var(--track)',
-            background: 'var(--card)',
-            color: 'var(--muted)',
-            fontSize: 11.5,
-            cursor: 'pointer',
-            boxShadow: 'var(--shadow-subtle)',
-          }}
-        >
-          Ctrl+K
-        </button>
-      )}
     </div>
   );
 };

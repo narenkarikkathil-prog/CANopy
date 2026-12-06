@@ -54,9 +54,11 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
 
   useEffect(() => {
     const unsub = initListeners();
-    void scanDevices();
+    if (state === 'disconnected' && devices.length === 0) {
+      void scanDevices();
+    }
     return unsub;
-  }, [initListeners, scanDevices]);
+  }, [initListeners, scanDevices, state, devices.length]);
 
   const isBusy = state === 'connecting' || state === 'initializing' || state === 'reconnecting';
   const isConnected = state === 'connected';

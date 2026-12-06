@@ -90,9 +90,15 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
     [activeVehicle.commands]
   );
 
-  const resolveSignal = (signalId: string): SignalDefinition | undefined =>
-    signalDefs.find((s) => s.id === signalId) ??
-    signalDefs.find((s) => s.modePid.toLowerCase() === signalId.replace('std-', '').toLowerCase());
+  const resolveSignal = (signalId: string): SignalDefinition | undefined => {
+    const direct = signalDefs.find((s) => s.id === signalId);
+    if (direct) return direct;
+    const pid = signalId.replace(/^std-/i, '').toLowerCase();
+    return (
+      signalDefs.find((s) => s.modePid.toLowerCase() === pid) ??
+      signalDefs.find((s) => s.id.toLowerCase().endsWith(pid))
+    );
+  };
 
   const handleTogglePolling = () => {
     if (isPolling) {
@@ -189,11 +195,11 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
               onClick={handleTogglePolling}
             >
               {isPolling ? <IconPlayerStop size={16} /> : <IconPlayerPlay size={16} />}
-              {isPolling ? `Stop (${actualRateHz} Hz)` : 'Start Live'}
+              {isPolling ? 'Stop Live' : 'Start Live'}
             </button>
 
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
-              Rate:
+              Target:
               <input
                 type="number"
                 min={1}
@@ -201,7 +207,7 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
                 value={pollingRateHz}
                 onChange={(e) => void setPollingRateHz(Number(e.target.value))}
                 style={{
-                  width: 56,
+                  width: 54,
                   padding: '4px 8px',
                   borderRadius: 999,
                   border: '1px solid var(--track)',
@@ -211,6 +217,12 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
               />
               Hz
             </label>
+
+            {isPolling && (
+              <span className="tabular-nums" style={{ fontSize: 12, color: 'var(--muted)' }}>
+                Measured: <strong>{actualRateHz.toFixed(1)} Hz</strong>
+              </span>
+            )}
 
             <button
               type="button"
@@ -370,21 +382,15 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
         </form>
       )}
 
-      {/* Responsive 3-Column Widget Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: 16,
-        }}
-      >
+      {/* Responsive Widget Grid */}
+      <div className="dashboard-widget-grid">
         {activeLayout.widgets.map((widget) => {
           const sig = resolveSignal(widget.signalId);
           const rawVal = sig ? values[sig.id] : undefined;
           const converted =
             rawVal !== undefined && sig
               ? convertUnit(rawVal, sig.units, unitSystem)
-              : { value: null as number | null, unit: sig?.units ?? '' };
+              : { value: null as number | null, unit: sig?.units ? convertUnit(0, sig.units, unitSystem).unit : '' };
           const min = widget.min ?? sig?.minVal ?? 0;
           const max = widget.max ?? sig?.maxVal ?? 100;
           const pct =
@@ -395,9 +401,10 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
           return (
             <article
               key={widget.id}
-              className="connection-card"
+              className="connection-card dashboard-widget-card"
               style={{
                 gridColumn: `span ${widget.colSpan}`,
+                minHeight: 172,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -407,9 +414,9 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <div className="widget-metric-label">{widget.title || sig?.commandName || widget.signalId}</div>
+                  <div className="widget-metric-label">{sig?.commandName || widget.title || widget.signalId}</div>
                   <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                    {sig?.modePid} • {converted.unit || '—'}
+                    {sig?.modePid || 'OBD'} • {converted.unit || 'value'}
                   </div>
                 </div>
                 {!isPopout && (
@@ -468,20 +475,28 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
               )}
 
               {widget.type === 'numeric' && (
-                <div className="tabular-nums" style={{ fontSize: 42, fontWeight: 600 }}>
-                  {converted.value !== null ? converted.value.toFixed(1) : '—'}
-                  <span style={{ fontSize: 16, color: 'var(--muted)', marginLeft: 8 }}>
-                    {converted.unit}
-                  </span>
-                </div>
+                converted.value !== null ? (
+                  <div className="tabular-nums" style={{ fontSize: 40, fontWeight: 600 }}>
+                    {converted.value.toFixed(1)}
+                    <span style={{ fontSize: 15, color: 'var(--muted)', marginLeft: 8 }}>
+                      {converted.unit}
+                    </span>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 13, color: 'var(--muted)' }}>Waiting for data…</div>
+                )
               )}
 
               {widget.type === 'gauge' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div className="tabular-nums" style={{ fontSize: 34, fontWeight: 600 }}>
-                    {converted.value !== null ? converted.value.toFixed(1) : '—'}{' '}
-                    <span style={{ fontSize: 14, color: 'var(--muted)' }}>{converted.unit}</span>
-                  </div>
+                  {converted.value !== null ? (
+                    <div className="tabular-nums" style={{ fontSize: 34, fontWeight: 600 }}>
+                      {converted.value.toFixed(1)}{' '}
+                      <span style={{ fontSize: 14, color: 'var(--muted)' }}>{converted.unit}</span>
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 13, color: 'var(--muted)' }}>Waiting for data…</div>
+                  )}
                   <div
                     style={{
                       height: 12,
@@ -507,14 +522,16 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
               )}
 
               {widget.type === 'bar' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                    <span>Current</span>
-                    <strong className="tabular-nums">
-                      {converted.value !== null ? `${converted.value.toFixed(1)} ${converted.unit}` : '—'}
-                    </strong>
-                  </div>
-                  <div style={{ height: 18, borderRadius: 8, background: 'var(--track)', overflow: 'hidden' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {converted.value !== null ? (
+                    <div className="tabular-nums" style={{ fontSize: 28, fontWeight: 600 }}>
+                      {converted.value.toFixed(1)}{' '}
+                      <span style={{ fontSize: 13.5, color: 'var(--muted)' }}>{converted.unit}</span>
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 13, color: 'var(--muted)' }}>Waiting for data…</div>
+                  )}
+                  <div style={{ height: 14, borderRadius: 8, background: 'var(--track)', overflow: 'hidden' }}>
                     <div
                       style={{
                         width: `${pct}%`,

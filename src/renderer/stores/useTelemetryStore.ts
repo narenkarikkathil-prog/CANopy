@@ -67,15 +67,36 @@ interface TelemetryStoreState {
   updateStreamConfig: (cfg: StreamConfig) => Promise<void>;
 }
 
+function loadAlertRules(): AlertRule[] {
+  try {
+    const raw = localStorage.getItem('canopy_alert_rules');
+    if (raw) {
+      const parsed = JSON.parse(raw) as AlertRule[];
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+function saveAlertRules(rules: AlertRule[]): void {
+  try {
+    localStorage.setItem('canopy_alert_rules', JSON.stringify(rules));
+  } catch {
+    // ignore
+  }
+}
+
 export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
   isPolling: false,
   pollingRateHz: 20,
   actualRateHz: 0,
-  unitSystem: 'metric',
+  unitSystem: (localStorage.getItem('canopy_unit_system') as UnitSystem) || 'metric',
   values: {},
   history: {},
 
-  alertRules: [],
+  alertRules: loadAlertRules(),
   recentAlerts: [],
 
   loggerStatus: {
@@ -102,6 +123,7 @@ export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
 
     void api.getLoggerStatus().then((loggerStatus) => set({ loggerStatus }));
     void api.getStreamConfig().then((streamConfig) => set({ streamConfig }));
+    void api.setAlertRules(get().alertRules);
 
     const unsubBatch = api.onTelemetryBatch((batch) => {
       const tSec = batch.timestamp / 1000;
@@ -162,16 +184,21 @@ export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
     await window.canopy?.setPollingRate(clamped);
   },
 
-  setUnitSystem: (unitSystem) => set({ unitSystem }),
+  setUnitSystem: (unitSystem) => {
+    localStorage.setItem('canopy_unit_system', unitSystem);
+    set({ unitSystem });
+  },
 
   addAlertRule: async (rule) => {
     const next = [...get().alertRules, rule];
+    saveAlertRules(next);
     set({ alertRules: next });
     await window.canopy?.setAlertRules(next);
   },
 
   removeAlertRule: async (id) => {
     const next = get().alertRules.filter((r) => r.id !== id);
+    saveAlertRules(next);
     set({ alertRules: next });
     await window.canopy?.setAlertRules(next);
   },

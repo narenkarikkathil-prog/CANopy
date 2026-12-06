@@ -8,7 +8,9 @@ import {
   IconChevronRight,
   IconChevronDown,
   IconCalendar,
+  IconSearch,
 } from '@tabler/icons-react';
+import { useWorkspaceStore } from '../../stores/useWorkspaceStore';
 
 import type { NavTab } from './AppNav';
 
@@ -29,8 +31,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ activeTab, onNavigateToCon
   const connState = useConnectionStore((s) => s.state);
   const connDevice = useConnectionStore((s) => s.device);
   const loggerStatus = useTelemetryStore((s) => s.loggerStatus);
+  const setCommandPaletteOpen = useWorkspaceStore((s) => s.setCommandPaletteOpen);
   const status = connState === 'connected' ? 'connected' : connState === 'connecting' || connState === 'initializing' || connState === 'reconnecting' ? 'connecting' : 'disconnected';
-  const isSimulated = connDevice?.transport === 'simulator';
   const batteryGuardActive = false;
   const isRecording = loggerStatus.isRecording;
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -50,7 +52,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ activeTab, onNavigateToCon
     switch (status) {
       case 'connected':
         return {
-          label: isSimulated ? 'Sim Connected' : 'Connected',
+          label: connDevice ? connDevice.name : 'Connected',
           dotColor: '#4C7A5A',
           pulse: false,
         };
@@ -95,8 +97,17 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ activeTab, onNavigateToCon
 
   return (
     <header className="canopy-top-header">
-      <div className="header-left">
+      <div className="header-left" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <h1 className="header-title serif-heading">{getPageTitle()}</h1>
+        <button
+          type="button"
+          className="btn-secondary-cream"
+          onClick={() => setCommandPaletteOpen(true)}
+          title="Command Palette (Ctrl+K)"
+          style={{ padding: '5px 12px', fontSize: 12 }}
+        >
+          <IconSearch size={14} /> Search (Ctrl+K)
+        </button>
       </div>
 
       <div className="header-status-area">

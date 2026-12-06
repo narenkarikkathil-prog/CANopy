@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useVehicle } from '../../context/VehicleContext';
+import { useTelemetryStore } from '../../stores/useTelemetryStore';
 import { useWorkspaceStore, type DesktopWidgetType } from '../../stores/useWorkspaceStore';
+import { convertUnit } from '../../../shared/unitConverter';
 import {
   IconSearch,
   IconLayoutGridAdd,
@@ -11,6 +13,7 @@ import type { OBDCommand } from '../../types/telemetry';
 
 export const CommandLibraryTable: React.FC = () => {
   const { availableCommands, deleteCommand } = useVehicle();
+  const unitSystem = useTelemetryStore((s) => s.unitSystem);
   const addWidget = useWorkspaceStore((s) => s.addWidget);
   const layouts = useWorkspaceStore((s) => s.layouts);
   const activeLayoutId = useWorkspaceStore((s) => s.activeLayoutId);
@@ -194,9 +197,12 @@ export const CommandLibraryTable: React.FC = () => {
                     <td className="cell-formula">
                       <code>{cmd.formula}</code>
                     </td>
-                    <td className="cell-units">{cmd.units || '—'}</td>
-                    <td className="cell-range tabular-nums">
-                      {cmd.minVal} – {cmd.maxVal}
+                    <td className="cell-units">
+                      {cmd.units ? convertUnit(0, cmd.units, unitSystem).unit || cmd.units : '—'}
+                    </td>
+                    <td className="cell-range tabular-nums" style={{ whiteSpace: 'nowrap' }}>
+                      {Math.round(convertUnit(cmd.minVal, cmd.units || '', unitSystem).value)} –{' '}
+                      {Math.round(convertUnit(cmd.maxVal, cmd.units || '', unitSystem).value)}
                     </td>
                     <td className="cell-type">
                       <div className="action-button-row">

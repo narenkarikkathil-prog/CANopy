@@ -99,7 +99,8 @@ export const SettingsView: React.FC = () => {
             value={alertSigId}
             onChange={(e) => setAlertSigId(e.target.value)}
             className="at-input"
-            style={{ maxWidth: 240 }}
+            style={{ minWidth: 260, maxWidth: 380 }}
+            aria-label="Alert signal"
           >
             {activeVehicle.commands.map((c) => (
               <option key={c.id} value={c.id}>
