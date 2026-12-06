@@ -62,6 +62,9 @@ const api: CanopyBridgeAPI = {
 
   openPopoutWindow: (layoutId?: string) => ipcRenderer.invoke('canopy:open-popout', layoutId),
 
+  listExtensions: () => ipcRenderer.invoke('canopy:list-extensions'),
+  openExtensionsFolder: () => ipcRenderer.invoke('canopy:open-extensions-folder'),
+
   onStatusChange: (cb: (status: ConnectionStatusSnapshot) => void) =>
     subscribe('canopy:status', cb),
   onDevicesUpdated: (cb: (devices: DiscoveredDevice[]) => void) => subscribe('canopy:devices', cb),

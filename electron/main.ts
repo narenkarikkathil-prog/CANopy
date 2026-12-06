@@ -22,6 +22,7 @@ import {
   readUdsDataByIdentifier,
   runFullDiagnostics,
 } from './core/diagnostics';
+import { loadExtensionsFromDir } from './core/extensionLoader';
 import { SessionLogger } from './core/sessionLogger';
 import { StreamServer } from './core/streamServer';
 import { TelemetryEngine } from './core/telemetryEngine';
@@ -139,7 +140,8 @@ function registerIpcHandlers(
   logger: SessionLogger,
   monitor: CanMonitor,
   streams: StreamServer,
-  logsDir: string
+  logsDir: string,
+  extensionsDir: string
 ): void {
   manager.on('status', (status: ConnectionStatusSnapshot) => {
     broadcast('canopy:status', status);
@@ -230,12 +232,19 @@ function registerIpcHandlers(
   ipcMain.handle('canopy:open-popout', (_e, layoutId?: string) => {
     createPopoutWindow(layoutId);
   });
+
+  // Sandboxed Extensions
+  ipcMain.handle('canopy:list-extensions', () => loadExtensionsFromDir(extensionsDir));
+  ipcMain.handle('canopy:open-extensions-folder', async () => {
+    await shell.openPath(extensionsDir);
+  });
 }
 
 void app.whenReady().then(async () => {
   const userData = app.getPath('userData');
   const settingsPath = join(userData, 'connection-settings.json');
   const logsDir = join(userData, 'logs');
+  const extensionsDir = join(userData, 'extensions');
 
   transportManager = new TransportManager(settingsPath);
   sessionLogger = new SessionLogger(logsDir);
@@ -249,7 +258,8 @@ void app.whenReady().then(async () => {
     sessionLogger,
     canMonitor,
     streamServer,
-    logsDir
+    logsDir,
+    extensionsDir
   );
   await transportManager.init();
   createWindow();

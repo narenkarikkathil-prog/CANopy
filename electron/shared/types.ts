@@ -236,6 +236,34 @@ export interface StreamConfig {
   udpPort: number;
 }
 
+export interface ExtensionManifest {
+  apiVersion: 1;
+  id: string;
+  name: string;
+  version: string;
+  author?: string;
+  type: 'signal-pack' | 'widget' | 'hybrid';
+  signalsFile?: string;
+  widgetEntry?: string;
+  permissions?: {
+    signals?: string[];
+  };
+}
+
+export interface SignalPackV1 {
+  schemaVersion: 1;
+  vehicleName: string;
+  protocol?: string;
+  signals: Array<Omit<SignalDefinition, 'vehicleName'>>;
+}
+
+export interface LoadedExtension {
+  manifest: ExtensionManifest;
+  signals: SignalDefinition[];
+  widgetHtml?: string;
+  error?: string;
+}
+
 export interface CanopyBridgeAPI {
   scanDevices: (transports?: TransportKind[]) => Promise<DiscoveredDevice[]>;
   connect: (req: ConnectRequest) => Promise<AdapterCapabilities>;
@@ -276,6 +304,10 @@ export interface CanopyBridgeAPI {
 
   // Multi-monitor pop-out window
   openPopoutWindow: (layoutId?: string) => Promise<void>;
+
+  // Sandboxed Extensions
+  listExtensions: () => Promise<LoadedExtension[]>;
+  openExtensionsFolder: () => Promise<void>;
 
   onStatusChange: (cb: (status: ConnectionStatusSnapshot) => void) => () => void;
   onDevicesUpdated: (cb: (devices: DiscoveredDevice[]) => void) => () => void;
