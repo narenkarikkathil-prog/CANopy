@@ -167,6 +167,10 @@ export class TransportManager extends EventEmitter {
     this.emitStatus();
   }
 
+  public isConnected(): boolean {
+    return this.state === 'connected';
+  }
+
   public async sendCommand(cmd: string, timeoutMs?: number): Promise<string> {
     if (!this.elmClient || this.state !== 'connected') {
       throw new Error('Not connected to an OBD-II adapter');

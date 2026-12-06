@@ -1,6 +1,7 @@
 import React from 'react';
 import { useVehicle } from '../../context/VehicleContext';
-import { useBLE } from '../../context/BLEContext';
+import { useConnectionStore } from '../../stores/useConnectionStore';
+import { useTelemetryStore } from '../../stores/useTelemetryStore';
 import {
   IconCar,
   IconBatteryCharging,
@@ -25,13 +26,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ activeTab, onNavigateToCon
     setSelectedYear,
     availableYears,
   } = useVehicle();
-  const {
-    status,
-    isSimulated,
-    batteryGuardActive,
-    isRecording,
-    recordingDuration,
-  } = useBLE();
+  const connState = useConnectionStore((s) => s.state);
+  const connDevice = useConnectionStore((s) => s.device);
+  const loggerStatus = useTelemetryStore((s) => s.loggerStatus);
+  const status = connState === 'connected' ? 'connected' : connState === 'connecting' || connState === 'initializing' || connState === 'reconnecting' ? 'connecting' : 'disconnected';
+  const isSimulated = connDevice?.transport === 'simulator';
+  const batteryGuardActive = false;
+  const isRecording = loggerStatus.isRecording;
+  const recordingDuration = loggerStatus.startedAt ? Math.floor((Date.now() - loggerStatus.startedAt) / 1000) : 0;
 
   const getStatusConfig = () => {
     switch (status) {
@@ -64,9 +66,17 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ activeTab, onNavigateToCon
       case 'dashboard':
         return 'Live Telemetry';
       case 'commands':
-        return 'Commands';
+        return 'Signal Library';
       case 'ble':
         return 'Connection';
+      case 'monitor':
+        return 'Raw CAN Monitor';
+      case 'diagnostics':
+        return 'Diagnostics';
+      case 'replay':
+        return 'Replay & Analysis';
+      case 'settings':
+        return 'Settings & Alerts';
       case 'help':
         return 'Help & Guide';
     }

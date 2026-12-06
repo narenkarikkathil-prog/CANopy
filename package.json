@@ -27,6 +27,8 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "serialport": "^13.0.0",
+    "uplot": "^1.6.32",
+    "ws": "^8.23.1",
     "zustand": "^5.0.3"
   },
   "devDependencies": {
@@ -34,6 +36,7 @@
     "@types/node": "^24.13.3",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.1.1",
     "concurrently": "^10.1.0",
     "electron": "^45.6.1",

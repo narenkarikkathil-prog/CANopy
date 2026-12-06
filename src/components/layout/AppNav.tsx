@@ -1,13 +1,25 @@
 import React from 'react';
 import {
-  IconGauge,
-  IconDatabase,
+  IconActivityHeartbeat,
   IconBluetooth,
+  IconDatabase,
+  IconGauge,
   IconHelp,
+  IconPlayerPlay,
+  IconSettings,
+  IconStethoscope,
   type IconProps,
 } from '@tabler/icons-react';
 
-export type NavTab = 'dashboard' | 'commands' | 'ble' | 'help';
+export type NavTab =
+  | 'dashboard'
+  | 'ble'
+  | 'commands'
+  | 'monitor'
+  | 'diagnostics'
+  | 'replay'
+  | 'settings'
+  | 'help';
 
 interface AppNavProps {
   activeTab: NavTab;
@@ -22,8 +34,12 @@ interface NavItemConfig {
 
 const NAV_ITEMS: NavItemConfig[] = [
   { id: 'dashboard', label: 'Dashboard', icon: IconGauge },
-  { id: 'commands', label: 'Commands', icon: IconDatabase },
   { id: 'ble', label: 'Connection', icon: IconBluetooth },
+  { id: 'commands', label: 'Signals', icon: IconDatabase },
+  { id: 'monitor', label: 'CAN Monitor', icon: IconActivityHeartbeat },
+  { id: 'diagnostics', label: 'Diagnostics', icon: IconStethoscope },
+  { id: 'replay', label: 'Replay', icon: IconPlayerPlay },
+  { id: 'settings', label: 'Settings', icon: IconSettings },
   { id: 'help', label: 'Help', icon: IconHelp },
 ];
 
@@ -40,8 +56,8 @@ export const AppNav: React.FC<AppNavProps> = ({ activeTab, onSelectTab }) => {
           </svg>
         </div>
         <div className="brand-text">
-          <span className="brand-title serif-heading">Canopy</span>
-          <span className="brand-subtitle">Telemetry & OBD</span>
+          <span className="brand-title serif-heading">CANopy</span>
+          <span className="brand-subtitle">Windows Desktop</span>
         </div>
       </div>
 
@@ -59,7 +75,7 @@ export const AppNav: React.FC<AppNavProps> = ({ activeTab, onSelectTab }) => {
               aria-current={isActive ? 'page' : undefined}
             >
               <div className="nav-icon-wrapper">
-                <Icon size={20} stroke={isActive ? 2.2 : 1.7} />
+                <Icon size={19} stroke={isActive ? 2.2 : 1.7} />
               </div>
               <span className="nav-label">{item.label}</span>
             </button>
