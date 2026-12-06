@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "main": "dist-electron/main.cjs",
+  "main": "dist-electron/main/index.cjs",
   "scripts": {
     "dev": "vite",
     "build:electron": "tsc -p tsconfig.electron.json && node scripts/finalize-electron.mjs",
@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "lint": "eslint electron tests src/stores src/components/connection src/components/dashboard/DesktopDashboardView.tsx src/components/dashboard/UPlotChart.tsx src/components/dashboard/SandboxedWidgetFrame.tsx src/components/diagnostics src/components/monitor src/components/replay src/components/settings src/components/layout/CommandPalette.tsx src/components/layout/AppNav.tsx src/components/layout/TopHeader.tsx src/App.tsx",
+    "lint": "eslint src/main src/preload src/shared src/renderer/App.tsx src/renderer/stores src/renderer/features tests",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "preview": "vite preview",
@@ -31,6 +31,7 @@
     "serialport": "^13.0.0",
     "uplot": "^1.6.32",
     "ws": "^8.23.1",
+    "zod": "^4.6.7",
     "zustand": "^5.0.3"
   },
   "devDependencies": {

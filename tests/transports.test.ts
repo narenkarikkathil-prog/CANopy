@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chunkPayload, isObdBleAdvertisement } from '../electron/transports/bleTransport';
-import { classifySerialPort } from '../electron/transports/serialTransport';
+import { chunkPayload, isObdBleAdvertisement } from '../src/main/transports/bleTransport';
+import { classifySerialPort } from '../src/main/transports/serialTransport';
 
 describe('Serial port classification (Windows COM)', () => {
   it('detects Windows Standard Serial over Bluetooth (Classic SPP) and Outgoing/Incoming hints', () => {

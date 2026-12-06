@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadExtensionsFromDir, validateSignalPack } from '../electron/core/extensionLoader';
+import { loadExtensionsFromDir, validateSignalPack } from '../src/main/core/extensionLoader';
 
 describe('Extension Loader & Signal Pack Validation', () => {
   it('accepts valid read-only signal packs and rejects ECU-writing services', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ElmClient } from '../electron/elm/elmClient';
-import { SIMULATOR_DEVICES, SimulatorTransport } from '../electron/transports/simulatorTransport';
-import { TransportManager } from '../electron/transports/transportManager';
+import { ElmClient } from '../src/main/elm/elmClient';
+import { SIMULATOR_DEVICES, SimulatorTransport } from '../src/main/transports/simulatorTransport';
+import { TransportManager } from '../src/main/transports/transportManager';
 
 describe('ElmClient + SimulatorTransport', () => {
   it('initializes STN2255 simulator with ATI first, AT WS, config, and capability probes', async () => {

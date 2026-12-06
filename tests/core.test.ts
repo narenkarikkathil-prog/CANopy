@@ -2,20 +2,20 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decodeCanFrameWithDbc, parseDbc } from '../electron/core/dbcParser';
+import { decodeCanFrameWithDbc, parseDbc } from '../src/shared/dbcParser';
 import {
   parseDtcBytes,
   parseReadinessMonitors,
   parseSupportedPidBitmap,
-} from '../electron/core/diagnostics';
+} from '../src/main/core/diagnostics';
 import {
   decodeObdbFmt,
   evaluateFormula,
   extractDataBytes,
   isReadOnlyModePid,
-} from '../electron/core/obdDecoder';
-import { SessionLogger } from '../electron/core/sessionLogger';
-import { convertUnit } from '../electron/core/unitConverter';
+} from '../src/shared/obdDecoder';
+import { SessionLogger } from '../src/main/core/sessionLogger';
+import { convertUnit } from '../src/shared/unitConverter';
 
 describe('OBD Decoder & Safety Allowlist', () => {
   it('evaluates RPN formulas and signed two-complement values', () => {

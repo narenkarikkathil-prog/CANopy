@@ -2,13 +2,13 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decodeCanFrameWithDbc, parseDbc } from '../electron/core/dbcParser';
-import { evaluateOperator, SessionLogger } from '../electron/core/sessionLogger';
-import { StreamServer } from '../electron/core/streamServer';
-import { TelemetryEngine, type CommandSender } from '../electron/core/telemetryEngine';
-import { convertUnit } from '../electron/core/unitConverter';
-import type { SignalDefinition, TelemetryBatch } from '../electron/shared/types';
-import { parseAndValidateCSV } from '../src/services/csvEngine';
+import { decodeCanFrameWithDbc, parseDbc } from '../src/shared/dbcParser';
+import { evaluateOperator, SessionLogger } from '../src/main/core/sessionLogger';
+import { StreamServer } from '../src/main/core/streamServer';
+import { TelemetryEngine, type CommandSender } from '../src/main/core/telemetryEngine';
+import { convertUnit } from '../src/shared/unitConverter';
+import type { SignalDefinition, TelemetryBatch } from '../src/shared/types';
+import { parseAndValidateCSV } from '../src/renderer/services/csvEngine';
 
 describe('Phase 2 Safety Net: Polling Scheduler & Alert Rules', () => {
   it('polls fast/slow signals with AT SH header switching, emits 30Hz batches, and fires alerts with cooldown', async () => {
