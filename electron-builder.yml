@@ -1,12 +1,21 @@
 appId: com.canopy.obd
 productName: CANopy
-copyright: Copyright © 2026 CANopy
+copyright: Copyright © 2026 CANopy Contributors
 directories:
   output: release
 files:
   - dist/**/*
-  - electron/**/*
+  - dist-electron/**/*
   - package.json
+asarUnpack:
+  - node_modules/serialport/**
+  - node_modules/@serialport/**
+  - node_modules/@stoprocent/**
+  - node_modules/usb/**
+  - node_modules/node-gyp-build/**
+publish:
+  provider: github
+  releaseType: release
 win:
   target:
     - target: nsis

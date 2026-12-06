@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.6.0.schema.json
+PackageIdentifier: CANopy.CANopy
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: CANopy Contributors
+PackageName: CANopy
+PackageUrl: https://github.com/narenk/CANopy
+License: MIT
+ShortDescription: Open-source OBD-II & CAN telemetry and diagnostics desktop app for Windows.
+InstallerType: nullsoft
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/narenk/CANopy/releases/download/v0.1.0/CANopy-Setup-0.1.0.exe
+    InstallerSha256: REPLACE_WITH_RELEASE_SHA256
+ManifestType: singleton
+ManifestVersion: 1.6.0

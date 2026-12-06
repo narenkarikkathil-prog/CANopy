@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
+import { autoUpdater } from 'electron-updater';
 import { join } from 'node:path';
 import type {
   ATLogEntry,
@@ -263,6 +264,10 @@ void app.whenReady().then(() => {
   );
   createWindow();
   void transportManager.init();
+  if (app.isPackaged) {
+    autoUpdater.autoDownload = false;
+    void autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
