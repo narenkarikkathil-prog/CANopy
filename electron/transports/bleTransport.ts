@@ -83,6 +83,10 @@ let cachedNoble: NobleModule | null = null;
 let nobleLoadError: string | null = null;
 
 async function getNoble(): Promise<NobleModule | null> {
+  if (process.env.CANOPY_DISABLE_NATIVE_BLE === '1') {
+    nobleLoadError = 'Disabled in headless test mode';
+    return null;
+  }
   if (cachedNoble) return cachedNoble;
   if (nobleLoadError) return null;
 

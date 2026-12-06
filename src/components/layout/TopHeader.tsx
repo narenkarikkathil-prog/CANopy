@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useVehicle } from '../../context/VehicleContext';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 import { useTelemetryStore } from '../../stores/useTelemetryStore';
@@ -33,7 +33,18 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ activeTab, onNavigateToCon
   const isSimulated = connDevice?.transport === 'simulator';
   const batteryGuardActive = false;
   const isRecording = loggerStatus.isRecording;
-  const recordingDuration = loggerStatus.startedAt ? Math.floor((Date.now() - loggerStatus.startedAt) / 1000) : 0;
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!isRecording || !loggerStatus.startedAt) return;
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [isRecording, loggerStatus.startedAt]);
+
+  const recordingDuration =
+    isRecording && loggerStatus.startedAt
+      ? Math.max(0, Math.floor((nowMs - loggerStatus.startedAt) / 1000))
+      : 0;
 
   const getStatusConfig = () => {
     switch (status) {

@@ -240,7 +240,7 @@ function registerIpcHandlers(
   });
 }
 
-void app.whenReady().then(async () => {
+void app.whenReady().then(() => {
   const userData = app.getPath('userData');
   const settingsPath = join(userData, 'connection-settings.json');
   const logsDir = join(userData, 'logs');
@@ -261,8 +261,8 @@ void app.whenReady().then(async () => {
     logsDir,
     extensionsDir
   );
-  await transportManager.init();
   createWindow();
+  void transportManager.init();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
