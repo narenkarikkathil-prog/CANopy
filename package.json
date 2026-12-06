@@ -15,7 +15,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -b --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "preview": "vite preview",
-    "electron:dev": "npm run build:electron && concurrently \"npm run dev\" \"wait-on http://localhost:5173 && ELECTRON_DEV=1 electron .\"",
+    "electron:dev": "npm run build:electron && concurrently \"npm run dev\" \"wait-on http://localhost:5173 && cross-env ELECTRON_DEV=1 electron .\"",
     "win:build": "npm run build && electron-builder --win"
   },
   "dependencies": {
@@ -43,6 +43,7 @@
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.1.1",
     "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "eslint": "^10.16.0",
