@@ -1,0 +1,172 @@
+/* ==========================================================================
+   CANOPY DESIGN TOKENS — Warm Cream & Espresso Desktop System
+   ========================================================================== */
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --bg: #FAF9F6;
+  --card: #FFFFFF;
+  --surface-elevated: #F5F2EC;
+  --text: #2A2420;
+  --muted: #6E6862;
+  --accent: #A98458;
+  --accent-hover: #967248;
+  --accent-soft: rgba(169, 132, 88, 0.13);
+  --track: #EAE4DC;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 1px 2px rgba(42, 36, 32, 0.05), 0 8px 24px rgba(42, 36, 32, 0.06);
+  --shadow-subtle: 0 1px 3px rgba(42, 36, 32, 0.05);
+
+  --font-serif: 'Newsreader', 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --warning: #B7791F;
+  --error: #B5453A;
+  --success: #3E6B4B;
+}
+
+[data-theme='dark'] {
+  --bg: #1A1714;
+  --card: #24201B;
+  --surface-elevated: #2D2822;
+  --text: #F2ECE4;
+  --muted: #B0A89E;
+  --accent: #C9A579;
+  --accent-hover: #D6B48A;
+  --accent-soft: rgba(201, 165, 121, 0.16);
+  --track: #363029;
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='high-contrast'] {
+  --bg: #0D0D0D;
+  --card: #171717;
+  --surface-elevated: #212121;
+  --text: #FFFFFF;
+  --muted: #D4D4D4;
+  --accent: #FFD166;
+  --accent-hover: #FFE08A;
+  --accent-soft: rgba(255, 209, 102, 0.22);
+  --track: #4A4A4A;
+  --warning: #FFB703;
+  --error: #FF6B6B;
+  --success: #52E094;
+}
+
+body {
+  font-size: 14px;
+}
+
+button,
+input,
+select {
+  min-height: 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Hover/focus-revealed widget card actions */
+.dashboard-widget-card .widget-card-actions {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.dashboard-widget-card:hover .widget-card-actions,
+.dashboard-widget-card:focus-within .widget-card-actions,
+.dashboard-widget-card.edit-mode .widget-card-actions {
+  opacity: 1;
+}
+
+/* Designed empty state */
+.empty-state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 36px 20px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  border: 1px dashed var(--track);
+  color: var(--muted);
+}
+
+.empty-state-box h3 {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  color: var(--text);
+}
+
+/* Styled native form controls */
+.styled-select,
+.styled-input {
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--track);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--font-sans);
+}
+
+.styled-select:focus-visible,
+.styled-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Toast notifications */
+.toast-stack {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--track);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  max-width: 360px;
+}
+
+.toast-item.success {
+  border-left: 4px solid var(--success);
+}
+
+.toast-item.error {
+  border-left: 4px solid var(--error);
+}
+
+.toast-item.info {
+  border-left: 4px solid var(--accent);
+}

@@ -172,9 +172,13 @@ export const ReplayView: React.FC = () => {
           )}
         </div>
       ) : (
-        <p style={{ color: 'var(--muted)', fontSize: 13 }}>
-          Select a recorded CANopy CSV log file to inspect time-series telemetry and export PNG charts.
-        </p>
+        <div className="empty-state-box">
+          <IconFileUpload size={26} />
+          <h3>No session log loaded</h3>
+          <p style={{ fontSize: 13 }}>
+            Open a recorded CANopy CSV log file to inspect time-series telemetry, scrub samples, and export PNG charts.
+          </p>
+        </div>
       )}
     </section>
   );

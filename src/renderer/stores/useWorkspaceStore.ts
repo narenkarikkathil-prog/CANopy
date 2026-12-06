@@ -4,6 +4,12 @@ import type { DbcDatabase } from '../../shared/types';
 export type DesktopWidgetType = 'gauge' | 'numeric' | 'lineGraph' | 'bar' | 'table';
 export type ThemeMode = 'light' | 'dark' | 'system' | 'high-contrast';
 
+export interface ToastMessage {
+  id: string;
+  kind: 'info' | 'success' | 'error';
+  message: string;
+}
+
 export interface DesktopWidget {
   id: string;
   type: DesktopWidgetType;
@@ -51,8 +57,10 @@ interface WorkspaceStoreState {
   activeLayoutId: string;
   theme: ThemeMode;
   isFullscreenDash: boolean;
+  editLayoutMode: boolean;
   commandPaletteOpen: boolean;
   dbcDatabase: DbcDatabase | null;
+  toasts: ToastMessage[];
 
   setActiveLayout: (id: string) => void;
   addLayout: (name: string) => void;
@@ -63,8 +71,11 @@ interface WorkspaceStoreState {
 
   setTheme: (theme: ThemeMode) => void;
   setFullscreenDash: (fullscreen: boolean) => void;
+  setEditLayoutMode: (editing: boolean) => void;
   setCommandPaletteOpen: (open: boolean) => void;
   setDbcDatabase: (db: DbcDatabase | null) => Promise<void>;
+  pushToast: (message: string, kind?: ToastMessage['kind']) => void;
+  dismissToast: (id: string) => void;
 }
 
 function loadLayouts(): DashboardLayout[] {
@@ -93,8 +104,10 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
   activeLayoutId: loadLayouts()[0].id,
   theme: (localStorage.getItem('canopy_theme') as ThemeMode) || 'light',
   isFullscreenDash: false,
+  editLayoutMode: false,
   commandPaletteOpen: false,
   dbcDatabase: null,
+  toasts: [],
 
   setActiveLayout: (id) => set({ activeLayoutId: id }),
 
@@ -161,10 +174,23 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
   },
 
   setFullscreenDash: (isFullscreenDash) => set({ isFullscreenDash }),
+  setEditLayoutMode: (editLayoutMode) => set({ editLayoutMode }),
   setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
 
   setDbcDatabase: async (dbcDatabase) => {
     set({ dbcDatabase });
     await window.canopy?.setDbcDatabase(dbcDatabase);
+  },
+
+  pushToast: (message, kind = 'info') => {
+    const id = crypto.randomUUID().slice(0, 8);
+    set((prev) => ({ toasts: [...prev.toasts, { id, kind, message }].slice(-4) }));
+    setTimeout(() => {
+      get().dismissToast(id);
+    }, 3500);
+  },
+
+  dismissToast: (id) => {
+    set((prev) => ({ toasts: prev.toasts.filter((t) => t.id !== id) }));
   },
 }));

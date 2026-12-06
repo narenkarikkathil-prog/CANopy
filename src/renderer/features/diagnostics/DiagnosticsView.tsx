@@ -156,9 +156,13 @@ export const DiagnosticsView: React.FC = () => {
             </div>
           </div>
         ) : (
-          <p style={{ color: 'var(--muted)', fontSize: 13 }}>
-            Connect to an adapter or the Simulator and click <strong>Scan Diagnostics</strong>.
-          </p>
+          <div className="empty-state-box">
+            <IconSearch size={26} />
+            <h3>No diagnostics scan yet</h3>
+            <p style={{ fontSize: 13 }}>
+              Connect to an adapter or the Simulator, then click <strong>Scan Diagnostics</strong> to read VIN, DTCs, and readiness monitors.
+            </p>
+          </div>
         )}
       </section>
 
@@ -175,25 +179,29 @@ export const DiagnosticsView: React.FC = () => {
         <p className="connection-subtitle" style={{ marginBottom: 12 }}>
           Safe read-only DID inspection. ECU-writing services (0x2E, 0x2F, 0x31, 0x11) remain disabled.
         </p>
-        <form onSubmit={(e) => void handleReadUds(e)} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input
-            type="text"
-            className="at-input"
-            style={{ maxWidth: 120 }}
-            value={udsHeader}
-            onChange={(e) => setUdsHeader(e.target.value)}
-            placeholder="Header (7E0)"
-            aria-label="ECU Header"
-          />
-          <input
-            type="text"
-            className="at-input"
-            style={{ maxWidth: 140 }}
-            value={udsDid}
-            onChange={(e) => setUdsDid(e.target.value)}
-            placeholder="DID (F190)"
-            aria-label="UDS DID"
-          />
+        <form onSubmit={(e) => void handleReadUds(e)} style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--muted)' }}>
+            ECU Header
+            <input
+              type="text"
+              className="styled-input"
+              style={{ width: 120 }}
+              value={udsHeader}
+              onChange={(e) => setUdsHeader(e.target.value)}
+              placeholder="7E0"
+            />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--muted)' }}>
+            DID (Hex)
+            <input
+              type="text"
+              className="styled-input"
+              style={{ width: 140 }}
+              value={udsDid}
+              onChange={(e) => setUdsDid(e.target.value)}
+              placeholder="F190"
+            />
+          </label>
           <button type="submit" className="btn-primary-tan" disabled={!isConnected}>
             Read DID
           </button>

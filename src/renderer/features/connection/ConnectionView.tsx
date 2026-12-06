@@ -51,6 +51,14 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
 
   const [filter, setFilter] = useState<'all' | TransportKind>('all');
   const [cmdInput, setCmdInput] = useState('');
+  const [consoleOpen, setConsoleOpen] = useState(true);
+
+  const handleCopyLogs = async () => {
+    const text = logs
+      .map((l) => `${l.timestamp} [${l.direction.toUpperCase()}] ${l.text}`)
+      .join('\n');
+    await navigator.clipboard?.writeText(text).catch(() => {});
+  };
 
   useEffect(() => {
     const unsub = initListeners();
@@ -116,7 +124,10 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
           </div>
         </div>
 
-        {/* Transport Filter Pills */}
+        {/* Transport Filter Pills (Step 1) */}
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
+          Step 1: Choose Transport
+        </div>
         <div className="connection-filter-row" role="tablist" aria-label="Filter by transport">
           {(['all', 'ble', 'classic', 'usb', 'simulator'] as const).map((kind) => (
             <button
@@ -190,7 +201,10 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
           </div>
         )}
 
-        {/* Discovered Devices */}
+        {/* Discovered Devices (Step 2) */}
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
+          Step 2: Select Adapter
+        </div>
         <div className="device-list" role="list" aria-label="Discovered adapters">
           {visibleDevices.length === 0 ? (
             <div style={{ padding: '20px 12px', textAlign: 'center', color: 'var(--muted)' }}>
@@ -317,20 +331,31 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
           )}
         </section>
 
-        {/* Windows Bluetooth Classic Pairing Guide */}
-        <section className="connection-card" aria-label="Windows Bluetooth Pairing Guide">
-          <div className="connection-card-header" style={{ marginBottom: 4 }}>
-            <h3 className="connection-title" style={{ fontSize: 18 }}>
-              OBDLink MX+ / Classic SPP Guide
-            </h3>
+        {/* Collapsible Windows Bluetooth Classic Pairing Guide */}
+        <details className="connection-card" aria-label="Windows Bluetooth Pairing Guide">
+          <summary
+            style={{
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              fontFamily: 'var(--font-serif)',
+              fontSize: 17,
+              fontWeight: 500,
+            }}
+          >
+            <span>OBDLink MX+ / Bluetooth Classic Troubleshooting</span>
             <button
               type="button"
               className="btn-secondary-cream"
-              onClick={() => void openWindowsBluetoothSettings()}
+              onClick={(e) => {
+                e.preventDefault();
+                void openWindowsBluetoothSettings();
+              }}
             >
               Bluetooth Settings
             </button>
-          </div>
+          </summary>
           <ol className="pairing-steps">
             <li>Plug the adapter into your vehicle&apos;s OBD-II port and turn ignition ON.</li>
             <li>Press the pairing button on the MX+ (blue LED blinks rapidly).</li>
@@ -345,51 +370,78 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
               Open Full Troubleshooting Guide
             </button>
           )}
-        </section>
+        </details>
 
-        {/* AT / STN Console */}
+        {/* Collapsible AT / STN Console Drawer */}
         <section className="connection-card" aria-label="AT Command Console">
-          <div className="connection-card-header" style={{ marginBottom: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="connection-card-header" style={{ marginBottom: consoleOpen ? 10 : 0 }}>
+            <button
+              type="button"
+              onClick={() => setConsoleOpen((v) => !v)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--text)',
+                cursor: 'pointer',
+                padding: 0,
+              }}
+            >
               <IconTerminal2 size={18} />
               <h3 className="connection-title" style={{ fontSize: 18 }}>
-                AT / STN Console
+                AT / STN Console {consoleOpen ? '▾' : '▸'}
               </h3>
+            </button>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className="btn-secondary-cream"
+                onClick={() => void handleCopyLogs()}
+                disabled={logs.length === 0}
+              >
+                Copy
+              </button>
+              <button type="button" className="btn-secondary-cream" onClick={clearLogs}>
+                Clear
+              </button>
             </div>
-            <button type="button" className="btn-secondary-cream" onClick={clearLogs}>
-              Clear
-            </button>
           </div>
 
-          <div className="at-console-box" role="log" aria-live="off">
-            {logs.length === 0 ? (
-              <div style={{ color: '#8a8580' }}>No AT/OBD traffic yet.</div>
-            ) : (
-              logs.map((entry) => (
-                <div key={entry.id} className="at-log-line">
-                  <span className="at-log-time">{entry.timestamp}</span>
-                  <span className={`at-log-${entry.direction}`}>
-                    [{entry.direction.toUpperCase()}] {entry.text}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
+          {consoleOpen && (
+            <>
+              <div className="at-console-box" role="log" aria-live="off">
+                {logs.length === 0 ? (
+                  <div style={{ color: '#8a8580' }}>No AT/OBD traffic yet.</div>
+                ) : (
+                  logs.map((entry) => (
+                    <div key={entry.id} className="at-log-line">
+                      <span className="at-log-time">{entry.timestamp}</span>
+                      <span className={`at-log-${entry.direction}`}>
+                        [{entry.direction.toUpperCase()}] {entry.text}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
 
-          <form className="at-input-row" onSubmit={(e) => void handleSendCmd(e)}>
-            <input
-              type="text"
-              className="at-input"
-              placeholder={isConnected ? 'Send AT or OBD command (e.g. ATI, 010C)…' : 'Connect first'}
-              value={cmdInput}
-              disabled={!isConnected}
-              onChange={(e) => setCmdInput(e.target.value)}
-              aria-label="AT or OBD command"
-            />
-            <button type="submit" className="btn-primary-tan" disabled={!isConnected || !cmdInput.trim()}>
-              Send
-            </button>
-          </form>
+              <form className="at-input-row" onSubmit={(e) => void handleSendCmd(e)}>
+                <input
+                  type="text"
+                  className="at-input"
+                  placeholder={isConnected ? 'Send AT or OBD command (e.g. ATI, 010C)…' : 'Connect first'}
+                  value={cmdInput}
+                  disabled={!isConnected}
+                  onChange={(e) => setCmdInput(e.target.value)}
+                  aria-label="AT or OBD command"
+                />
+                <button type="submit" className="btn-primary-tan" disabled={!isConnected || !cmdInput.trim()}>
+                  Send
+                </button>
+              </form>
+            </>
+          )}
         </section>
       </div>
     </div>

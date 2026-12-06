@@ -51,6 +51,7 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
     layouts,
     activeLayoutId,
     isFullscreenDash,
+    editLayoutMode,
     setActiveLayout,
     addLayout,
     addWidget,
@@ -58,6 +59,8 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
     moveWidget,
     resizeWidget,
     setFullscreenDash,
+    setEditLayoutMode,
+    pushToast,
   } = useWorkspaceStore();
 
   const [newWidgetOpen, setNewWidgetOpen] = useState(false);
@@ -127,6 +130,7 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
       windowSec: 30,
     };
     addWidget(widget);
+    pushToast(`Added ${sig?.commandName ?? 'widget'} to dashboard`, 'success');
     setNewWidgetOpen(false);
   };
 
@@ -263,6 +267,15 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
             <button
               type="button"
               className="btn-secondary-cream"
+              onClick={() => setEditLayoutMode(!editLayoutMode)}
+              title="Toggle widget move/resize controls"
+            >
+              {editLayoutMode ? 'Done Editing' : 'Edit Layout'}
+            </button>
+
+            <button
+              type="button"
+              className="btn-secondary-cream"
               onClick={() => setNewWidgetOpen((v) => !v)}
             >
               <IconPlus size={14} /> Widget
@@ -382,7 +395,22 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
         </form>
       )}
 
-      {/* Responsive Widget Grid */}
+      {/* Responsive Widget Grid or Empty State */}
+      {activeLayout.widgets.length === 0 ? (
+        <div className="empty-state-box">
+          <h3>No widgets in &ldquo;{activeLayout.name}&rdquo;</h3>
+          <p style={{ fontSize: 13 }}>
+            Add a gauge, number, bar, or uPlot chart from the toolbar or the Signals library.
+          </p>
+          <button
+            type="button"
+            className="btn-primary-tan"
+            onClick={() => setNewWidgetOpen(true)}
+          >
+            <IconPlus size={15} /> Add First Widget
+          </button>
+        </div>
+      ) : (
       <div className="dashboard-widget-grid">
         {activeLayout.widgets.map((widget) => {
           const sig = resolveSignal(widget.signalId);
@@ -401,7 +429,7 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
           return (
             <article
               key={widget.id}
-              className="connection-card dashboard-widget-card"
+              className={`connection-card dashboard-widget-card ${editLayoutMode ? 'edit-mode' : ''}`}
               style={{
                 gridColumn: `span ${widget.colSpan}`,
                 minHeight: 172,
@@ -420,7 +448,7 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
                   </div>
                 </div>
                 {!isPopout && (
-                  <div style={{ display: 'flex', gap: 4 }}>
+                  <div className="widget-card-actions" style={{ display: 'flex', gap: 4 }}>
                     <button
                       type="button"
                       className="btn-secondary-cream"
@@ -565,6 +593,7 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
           );
         })}
       </div>
+      )}
     </div>
   );
 };

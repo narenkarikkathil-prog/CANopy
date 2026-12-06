@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { VehicleProvider } from './context/VehicleContext';
 import { AppNav, type NavTab } from './features/layout/AppNav';
 import { CommandPalette } from './features/layout/CommandPalette';
+import { ToastHost } from './features/layout/ToastHost';
 import { TopHeader } from './features/layout/TopHeader';
 import { DesktopDashboardView } from './features/dashboard/DesktopDashboardView';
 import { CommandsView } from './features/signals/CommandsView';
@@ -82,6 +83,7 @@ export const AppContent: React.FC = () => {
       </div>
 
       <CommandPalette onNavigate={(tab) => setActiveTab(tab as NavTab)} />
+      <ToastHost />
     </div>
   );
 };
