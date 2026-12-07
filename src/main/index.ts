@@ -268,6 +268,11 @@ function registerIpcHandlers(
   ipcMain.handle(IPC_CHANNELS.OPEN_EXTENSIONS_FOLDER, async () => {
     await shell.openPath(extensionsDir);
   });
+  ipcMain.handle('canopy:report-problem', async () => {
+    await shell.openExternal(
+      'https://github.com/narenkarikkathil-prog/CANopy/issues/new?template=bug_report.md'
+    );
+  });
 }
 
 void app.whenReady().then(() => {

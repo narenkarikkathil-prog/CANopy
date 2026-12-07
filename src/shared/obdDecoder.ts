@@ -24,40 +24,136 @@ export function isUnsupportedResponse(response: string): boolean {
   return sevenFIdx !== -1 && tokens.length > sevenFIdx + 2;
 }
 
+const ECHO_SERVICES = new Set(['41', '42', '49', '59', '61', '62']);
+
+export function tokenizeElmLine(line: string): { header?: string; bytes: string[] } | null {
+  const trimmed = line.trim();
+  if (!trimmed) return null;
+
+  const spaced = trimmed.split(/\s+/).map((t) => t.toUpperCase());
+  if (spaced.length >= 2 && spaced.every((t) => /^[0-9A-F]{2,3}$|^[0-9A-F]{8}$/.test(t))) {
+    const bytes = [...spaced];
+    let header: string | undefined;
+    if (bytes[0].length === 3 || bytes[0].length === 8) {
+      header = bytes.shift();
+    }
+    if (bytes.every((b) => b.length === 2)) {
+      return { header, bytes };
+    }
+  }
+
+  const upper = trimmed.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+  if (upper.length < 4) return null;
+
+  let header: string | undefined;
+  let payloadHex = upper;
+  if (upper.length % 2 === 1 && upper.length >= 5) {
+    header = upper.slice(0, 3);
+    payloadHex = upper.slice(3);
+  } else if (upper.length >= 12 && (upper.startsWith('18DA') || upper.startsWith('18DB'))) {
+    header = upper.slice(0, 8);
+    payloadHex = upper.slice(8);
+  }
+
+  const bytes: string[] = [];
+  for (let i = 0; i + 1 < payloadHex.length; i += 2) {
+    bytes.push(payloadHex.slice(i, i + 2));
+  }
+  return bytes.length > 0 ? { header, bytes } : null;
+}
+
+export function extractIsoTpPayloads(response: string): string[][] {
+  const lines = response
+    .replace(/[>\r]/g, '\n')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+
+  const completed: string[][] = [];
+  const inProgress = new Map<string, { totalLength: number; bytes: string[] }>();
+
+  for (const line of lines) {
+    const tokenized = tokenizeElmLine(line);
+    if (!tokenized || tokenized.bytes.length === 0) continue;
+
+    const { header, bytes } = tokenized;
+    const frameKey = header ?? '_NO_HDR_';
+    const pci = bytes[0];
+
+    if (header !== undefined || (pci.startsWith('0') && bytes.length >= 2 && ECHO_SERVICES.has(bytes[1]))) {
+      if (pci.startsWith('0')) {
+        const len = parseInt(pci, 16);
+        if (len >= 1 && len <= 7) {
+          completed.push(bytes.slice(1, Math.min(1 + len, bytes.length)));
+          continue;
+        }
+      }
+      if (pci.startsWith('1') && bytes.length >= 2) {
+        const totalLen = ((parseInt(pci, 16) & 0x0f) << 8) | parseInt(bytes[1], 16);
+        const initial = bytes.slice(2);
+        if (initial.length >= totalLen) {
+          completed.push(initial.slice(0, totalLen));
+        } else {
+          inProgress.set(frameKey, { totalLength: totalLen, bytes: initial });
+        }
+        continue;
+      }
+      if (pci.startsWith('2')) {
+        const asm = inProgress.get(frameKey);
+        if (asm) {
+          asm.bytes.push(...bytes.slice(1));
+          if (asm.bytes.length >= asm.totalLength) {
+            completed.push(asm.bytes.slice(0, asm.totalLength));
+            inProgress.delete(frameKey);
+          }
+          continue;
+        }
+      }
+    }
+
+    completed.push(bytes);
+  }
+
+  for (const asm of inProgress.values()) {
+    if (asm.bytes.length > 0) completed.push(asm.bytes);
+  }
+  return completed;
+}
+
 export function extractDataBytes(response: string, modePid: string): number[] {
   const clean = response.replace(/[>\r\n]/g, ' ').trim();
   if (!clean || isUnsupportedResponse(clean)) return [];
 
-  let tokens = clean.split(/\s+/).filter((t) => /^[0-9A-Fa-f]{2,3}$/.test(t));
-  if (tokens.length <= 1) {
-    const hexOnly = clean.replace(/[^0-9A-Fa-f]/g, '');
-    if (/^[7-9A-Fa-f][0-9A-Fa-f]{2}/.test(hexOnly) && hexOnly.length > 5) {
-      tokens = [hexOnly.slice(0, 3)];
-      for (let i = 3; i < hexOnly.length; i += 2) {
-        tokens.push(hexOnly.slice(i, i + 2));
-      }
-    } else {
-      tokens = [];
-      for (let i = 0; i < hexOnly.length; i += 2) {
-        tokens.push(hexOnly.slice(i, i + 2));
-      }
-    }
-  }
-  if (tokens.length === 0) return [];
-
   const cleanPid = modePid.replace(/\s+/g, '').toUpperCase();
+  if (cleanPid.length < 2) return [];
+
   const mode = cleanPid.slice(0, 2);
   const expectedEcho = ((parseInt(mode, 16) + 0x40) & 0xff)
     .toString(16)
     .toUpperCase()
     .padStart(2, '0');
 
-  const echoIdx = tokens.findIndex((t) => t.toUpperCase() === expectedEcho);
-  if (echoIdx === -1) return [];
+  const pidTail = cleanPid.slice(2);
+  const pidByteCount = Math.floor(pidTail.length / 2);
+  const expectedPidBytes: string[] = [];
+  for (let i = 0; i + 1 < pidTail.length; i += 2) {
+    expectedPidBytes.push(pidTail.slice(i, i + 2));
+  }
 
-  const pidByteCount = Math.floor(cleanPid.slice(2).length / 2);
-  const dataStartIndex = echoIdx + 1 + pidByteCount;
-  return tokens.slice(dataStartIndex).map((h) => parseInt(h, 16));
+  const payloads = extractIsoTpPayloads(response);
+  for (const tokens of payloads) {
+    const echoIdx = tokens.indexOf(expectedEcho);
+    if (echoIdx === -1) continue;
+    const dataStart = echoIdx + 1;
+    if (pidByteCount > 0) {
+      if (dataStart + pidByteCount > tokens.length) continue;
+      const echoedPid = tokens.slice(dataStart, dataStart + pidByteCount);
+      if (echoedPid.some((b, i) => b !== expectedPidBytes[i])) continue;
+    }
+    return tokens.slice(dataStart + pidByteCount).map((h) => parseInt(h, 16));
+  }
+
+  return [];
 }
 
 type Token =

@@ -108,11 +108,32 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
       void stopPolling();
       return;
     }
-    const widgetSignals = activeLayout.widgets
-      .map((w) => resolveSignal(w.signalId))
+    const widgetSignalIds = new Set<string>();
+    for (const w of activeLayout.widgets) {
+      if (w.signalId) widgetSignalIds.add(w.signalId);
+      if (w.tireSignals) {
+        if (w.tireSignals.fl) widgetSignalIds.add(w.tireSignals.fl);
+        if (w.tireSignals.fr) widgetSignalIds.add(w.tireSignals.fr);
+        if (w.tireSignals.rl) widgetSignalIds.add(w.tireSignals.rl);
+        if (w.tireSignals.rr) widgetSignalIds.add(w.tireSignals.rr);
+      }
+    }
+    const widgetSignals = Array.from(widgetSignalIds)
+      .map((id) => resolveSignal(id))
       .filter((s): s is SignalDefinition => Boolean(s));
     const toPoll = widgetSignals.length > 0 ? widgetSignals : signalDefs.slice(0, 6);
     void startPolling(toPoll);
+  };
+
+  const findTireSignals = () => {
+    const findCorner = (re: RegExp) =>
+      signalDefs.find((s) => re.test(`${s.id} ${s.commandName}`))?.id;
+    return {
+      fl: findCorner(/front.?left|fl.*tire/i),
+      fr: findCorner(/front.?right|fr.*tire/i),
+      rl: findCorner(/rear.?left|rl.*tire/i),
+      rr: findCorner(/rear.?right|rr.*tire/i),
+    };
   };
 
   const handleCreateWidget = (e: React.FormEvent) => {
@@ -124,13 +145,15 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
       id: `w-${Date.now()}`,
       type: newWidgetType,
       signalId: targetSigId,
+      tireSignals: newWidgetType === 'tires' ? findTireSignals() : undefined,
+      title: newWidgetType === 'tires' ? 'Tire Pressures' : undefined,
       colSpan: newWidgetType === 'lineGraph' ? 2 : 1,
       min: sig?.minVal ?? 0,
       max: sig?.maxVal ?? 100,
       windowSec: 30,
     };
     addWidget(widget);
-    pushToast(`Added ${sig?.commandName ?? 'widget'} to dashboard`, 'success');
+    pushToast(`Added ${newWidgetType === 'tires' ? 'Tires' : sig?.commandName ?? 'widget'} to dashboard`, 'success');
     setNewWidgetOpen(false);
   };
 
@@ -377,6 +400,7 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
             <option value="bar">Bar</option>
             <option value="lineGraph">Line Chart (uPlot)</option>
             <option value="table">Signal Table</option>
+            <option value="tires">Tires (4-Corner)</option>
           </select>
           <select
             value={newWidgetSignalId || signalDefs[0]?.id || ''}
@@ -568,6 +592,53 @@ export const DesktopDashboardView: React.FC<{ isPopout?: boolean }> = ({ isPopou
                       }}
                     />
                   </div>
+                </div>
+              )}
+
+              {widget.type === 'tires' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  {(['fl', 'fr', 'rl', 'rr'] as const).map((corner) => {
+                    const cId = widget.tireSignals?.[corner];
+                    const cSig = cId ? resolveSignal(cId) : undefined;
+                    const cRaw = cSig ? values[cSig.id] : undefined;
+                    const cConv =
+                      cRaw !== undefined && cSig
+                        ? convertUnit(cRaw, cSig.units, unitSystem)
+                        : null;
+                    const psi =
+                      cRaw !== undefined && cSig
+                        ? convertUnit(cRaw, cSig.units, 'imperial').value
+                        : null;
+                    const statusColor =
+                      psi === null
+                        ? 'var(--muted)'
+                        : psi < 26
+                          ? 'var(--error)'
+                          : psi < 30 || psi > 48
+                            ? 'var(--warning)'
+                            : 'var(--success)';
+                    return (
+                      <div
+                        key={corner}
+                        style={{
+                          padding: '8px 10px',
+                          borderRadius: 12,
+                          background: 'var(--bg)',
+                          border: '1px solid var(--track)',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <span style={{ fontSize: 11.5, fontWeight: 700, color: statusColor }}>
+                          {corner.toUpperCase()}
+                        </span>
+                        <span className="tabular-nums" style={{ fontSize: 13.5, fontWeight: 600 }}>
+                          {cConv ? `${cConv.value.toFixed(1)} ${cConv.unit}` : '—'}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 

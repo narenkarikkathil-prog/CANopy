@@ -25,6 +25,7 @@ export const CommandLibraryTable: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [addedSignalId, setAddedSignalId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 40;
 
@@ -104,6 +105,23 @@ export const CommandLibraryTable: React.FC = () => {
     setTimeout(() => setAddedSignalId(null), 2000);
   };
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleAddSelected = () => {
+    for (const id of selectedIds) {
+      const cmd = availableCommands.find((c) => c.id === id);
+      if (cmd) handleAddToDashboard(id, cmd);
+    }
+    setSelectedIds(new Set());
+  };
+
   return (
     <div className="card command-library-card">
       <div className="command-library-header">
@@ -113,6 +131,11 @@ export const CommandLibraryTable: React.FC = () => {
             {filteredCommands.length} signal{filteredCommands.length === 1 ? '' : 's'}
           </span>
         </div>
+        {selectedIds.size > 0 && (
+          <button type="button" className="btn-primary-tan" onClick={handleAddSelected}>
+            <IconLayoutGridAdd size={15} /> Add Selected ({selectedIds.size})
+          </button>
+        )}
       </div>
 
       {/* Search & Category Filter Bar */}
@@ -153,6 +176,7 @@ export const CommandLibraryTable: React.FC = () => {
         <table className="command-table">
           <thead>
             <tr>
+              <th style={{ width: 32 }}></th>
               <th>Signal Name</th>
               <th>Category</th>
               <th>Header</th>
@@ -181,6 +205,14 @@ export const CommandLibraryTable: React.FC = () => {
 
                 return (
                   <tr key={cmd.id} className={cmd.isCustom ? 'row-custom' : ''}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(cmd.id)}
+                        onChange={() => toggleSelect(cmd.id)}
+                        aria-label={`Select ${cmd.commandName}`}
+                      />
+                    </td>
                     <td className="cell-name">
                       <strong>{cmd.commandName}</strong>
                       {cmd.description && (

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { DbcDatabase } from '../../shared/types';
 
-export type DesktopWidgetType = 'gauge' | 'numeric' | 'lineGraph' | 'bar' | 'table';
+export type DesktopWidgetType = 'gauge' | 'numeric' | 'lineGraph' | 'bar' | 'table' | 'tires';
 export type ThemeMode = 'light' | 'dark' | 'system' | 'high-contrast';
 
 export interface ToastMessage {
@@ -14,6 +14,7 @@ export interface DesktopWidget {
   id: string;
   type: DesktopWidgetType;
   signalId: string;
+  tireSignals?: { fl?: string; fr?: string; rl?: string; rr?: string };
   title?: string;
   colSpan: 1 | 2 | 3;
   min?: number;

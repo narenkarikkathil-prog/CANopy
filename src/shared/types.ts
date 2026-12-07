@@ -308,6 +308,7 @@ export interface CanopyBridgeAPI {
   // Sandboxed Extensions
   listExtensions: () => Promise<LoadedExtension[]>;
   openExtensionsFolder: () => Promise<void>;
+  reportProblem: () => Promise<void>;
 
   onStatusChange: (cb: (status: ConnectionStatusSnapshot) => void) => () => void;
   onDevicesUpdated: (cb: (devices: DiscoveredDevice[]) => void) => () => void;

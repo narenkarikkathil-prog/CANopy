@@ -42,9 +42,18 @@ export const HelpView: React.FC = () => {
               Native desktop OBD-II &amp; CAN telemetry over Bluetooth LE, Bluetooth Classic SPP, and USB Serial
             </p>
           </div>
-          <button type="button" className="btn-primary-tan" onClick={handleDownloadTemplate}>
-            <IconDownload size={15} /> Download CSV Template
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn-secondary-cream"
+              onClick={() => void window.canopy?.reportProblem()}
+            >
+              Report a Problem
+            </button>
+            <button type="button" className="btn-primary-tan" onClick={handleDownloadTemplate}>
+              <IconDownload size={15} /> Download CSV Template
+            </button>
+          </div>
         </div>
         <p style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.6 }}>
           All hardware I/O runs natively in the CANopy Windows desktop process. Your vehicle data,

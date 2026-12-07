@@ -105,6 +105,7 @@ const api: CanopyBridgeAPI = {
   openPopoutWindow: (layoutId?: string) => ipcRenderer.invoke(CH.OPEN_POPOUT, layoutId),
   listExtensions: () => ipcRenderer.invoke(CH.LIST_EXTENSIONS),
   openExtensionsFolder: () => ipcRenderer.invoke(CH.OPEN_EXTENSIONS_FOLDER),
+  reportProblem: () => ipcRenderer.invoke('canopy:report-problem'),
 
   onStatusChange: (cb: (status: ConnectionStatusSnapshot) => void) =>
     subscribe(CH.EVENT_STATUS, cb),

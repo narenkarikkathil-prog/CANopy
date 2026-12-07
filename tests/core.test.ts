@@ -24,9 +24,13 @@ describe('OBD Decoder & Safety Allowlist', () => {
     expect(evaluateFormula('signed(A*256+B)*0.1', [0xff, 0xf6])).toBeCloseTo(-1, 5);
   });
 
-  it('extracts bytes from both spaced and unspaced AT S0 responses', () => {
+  it('extracts bytes from spaced, unspaced AT S0, 29-bit, and ISO-TP multi-frame responses', () => {
     expect(extractDataBytes('7E8 04 41 0C 1A F8', '010C')).toEqual([0x1a, 0xf8]);
     expect(extractDataBytes('7E804410C1AF8', '010C')).toEqual([0x1a, 0xf8]);
+    expect(extractDataBytes('18DAF11004410C1AF8', '010C')).toEqual([0x1a, 0xf8]);
+    const vinMulti = ['7E81014490201314641', '7E82136503843463548', '7E82235313233343536'].join('\n');
+    const vinBytes = extractDataBytes(vinMulti, '0902');
+    expect(String.fromCharCode(...vinBytes.slice(1))).toBe('1FA6P8CF5H5123456');
     expect(extractDataBytes('NO DATA', '010C')).toEqual([]);
   });
 

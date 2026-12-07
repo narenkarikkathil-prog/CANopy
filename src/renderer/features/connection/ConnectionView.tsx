@@ -272,6 +272,15 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
               <p className="connection-subtitle" role="status" aria-live="polite">
                 State: <strong>{state}</strong>
               </p>
+              {isBusy && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                  {['Link', 'Wake Sync', 'Reset', 'Config', 'Protocol', 'Chipset'].map((step) => (
+                    <span key={step} className="transport-badge">
+                      {step}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
             <button
               type="button"
