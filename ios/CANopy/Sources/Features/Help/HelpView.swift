@@ -18,8 +18,15 @@ private struct HelpTopic: Identifiable {
 }
 
 struct HelpView: View {
+    let widgetStore: WidgetStore
+    var onReplayTutorial: (() -> Void)? = nil
+    var onReplayLaunchAnimation: (() -> Void)? = nil
+
     @State private var searchText = ""
     @State private var copiedExample = false
+
+    @AppStorage("canopy_appearance_mode") private var appearanceRaw = AppearanceMode.system.rawValue
+    @AppStorage("canopy_unit_preference") private var unitPrefRaw = UnitPreference.metric.rawValue
 
     private let topics: [HelpTopic] = [
         HelpTopic(
@@ -34,8 +41,8 @@ struct HelpView: View {
         ),
         HelpTopic(
             group: .gettingStarted,
-            title: "Polling rate and STN2255",
-            body: "Polling rate is how many times per second CANopy asks the car for data. Standard ELM327 adapters default to 10 Hz, while faster STN2255 adapters (like OBDLink MX+) can run up to 20 Hz."
+            title: "Polling rate",
+            body: "Polling rate is how many times per second CANopy asks the car for data. Standard BLE ELM327 adapters default to 10 Hz, while faster BLE adapters can run up to 20 Hz."
         ),
         HelpTopic(
             group: .signalsAndCSV,
@@ -83,8 +90,55 @@ struct HelpView: View {
             || "VEHICLE_NAME COMMAND_NAME HEADER MODE_PID FORMULA UNITS MIN_VAL MAX_VAL".localizedCaseInsensitiveContains(query)
     }
 
+    private var showSettingsSection: Bool {
+        guard !query.isEmpty else { return true }
+        let keywords = ["settings", "units", "metric", "imperial", "app color", "appearance", "theme", "dark", "light", "opening animation", "launch animation", "welcome tutorial"]
+        return keywords.contains { $0.localizedCaseInsensitiveContains(query) || query.localizedCaseInsensitiveContains($0) }
+    }
+
     var body: some View {
         List {
+            if showSettingsSection {
+                Section("Settings") {
+                    Picker("Units", selection: $unitPrefRaw) {
+                        ForEach(UnitPreference.allCases) { pref in
+                            Text(pref.label).tag(pref.rawValue)
+                        }
+                    }
+                    .onChange(of: unitPrefRaw) { _, _ in
+                        widgetStore.clearAllUnitOverrides()
+                        Haptics.selection()
+                    }
+
+                    Picker("App Color", selection: $appearanceRaw) {
+                        ForEach(AppearanceMode.allCases) { mode in
+                            Text(mode.label).tag(mode.rawValue)
+                        }
+                    }
+                    .onChange(of: appearanceRaw) { _, _ in
+                        Haptics.selection()
+                    }
+
+                    if let onReplayLaunchAnimation {
+                        Button {
+                            Haptics.impact(.light)
+                            onReplayLaunchAnimation()
+                        } label: {
+                            Label("Replay Opening Animation", systemImage: "play.circle")
+                        }
+                    }
+
+                    if let onReplayTutorial {
+                        Button {
+                            Haptics.impact(.light)
+                            onReplayTutorial()
+                        } label: {
+                            Label("Replay Welcome Tutorial", systemImage: "sparkles.rectangle.stack")
+                        }
+                    }
+                }
+            }
+
             ForEach(HelpGroup.allCases) { group in
                 let groupTopics = filteredTopics(for: group)
                 let includeCSV = (group == .signalsAndCSV && showCSVFormatArticle)

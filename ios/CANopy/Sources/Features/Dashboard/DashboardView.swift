@@ -22,7 +22,6 @@ struct DashboardView: View {
     @State private var selectedWidget: WidgetConfig?
     @State private var showVehicleSheet = false
     @State private var showConnectionSheet = false
-    @State private var showShareSheet = false
     @State private var isEditing = false
 
     @AppStorage("canopy_group_tires_widget") private var groupTiresWidget = true
@@ -197,8 +196,6 @@ struct DashboardView: View {
             }
 
             ToolbarItemGroup(placement: .topBarTrailing) {
-                recordToolbarButton
-
                 if !widgetStore.widgets.isEmpty {
                     Button(isEditing ? "Done" : "Edit") {
                         withAnimation(AppTheme.Motion.spring(reduceMotion: reduceMotion)) {
@@ -245,11 +242,6 @@ struct DashboardView: View {
                         Button("Done") { showConnectionSheet = false }
                     }
                 }
-            }
-        }
-        .sheet(isPresented: $showShareSheet) {
-            if let url = engine.exportedCSVURL {
-                ShareSheetView(activityItems: [url])
             }
         }
     }
@@ -437,52 +429,4 @@ struct DashboardView: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Add signal to dashboard")
     }
-
-    private var recordToolbarButton: some View {
-        Button {
-            Haptics.impact(.medium)
-            Task {
-                if engine.isRecording {
-                    _ = await engine.stopRecording()
-                    showShareSheet = engine.exportedCSVURL != nil
-                } else {
-                    let activeCmds = widgetStore.widgets.compactMap { w in
-                        signalStore.allCommands.first(where: { $0.id == w.signalSourceId })
-                    }
-                    await engine.startRecording(channels: activeCmds)
-                }
-            }
-        } label: {
-            if engine.isRecording {
-                HStack(spacing: 4) {
-                    Image(systemName: "stop.circle.fill")
-                    Text(formatElapsed(engine.recordingElapsedSec))
-                        .font(AppTheme.Fonts.tabularCaption.weight(.semibold))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(AppTheme.Colors.critical, in: Capsule())
-            } else {
-                Image(systemName: "record.circle")
-                    .foregroundStyle(AppTheme.Colors.critical)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-        }
-        .accessibilityLabel(engine.isRecording ? "Stop recording, elapsed \(formatElapsed(engine.recordingElapsedSec))" : "Start CSV recording")
-    }
-
-    private func formatElapsed(_ sec: Int) -> String {
-        String(format: "%02d:%02d", sec / 60, sec % 60)
-    }
-}
-
-private struct ShareSheetView: UIViewControllerRepresentable {
-    let activityItems: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

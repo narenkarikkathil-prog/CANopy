@@ -50,6 +50,7 @@ final class TelemetryEngine: @unchecked Sendable {
 
     private var pollTask: Task<Void, Never>?
     private var recordingTimerTask: Task<Void, Never>?
+    private var recordingChannels: [OBDCommand] = []
     private var stagedValues: [String: Double] = [:]
     private var stagedHistory: [String: [TelemetryPoint]] = [:]
     private var lastUIFlush = Date.distantPast
@@ -174,6 +175,7 @@ final class TelemetryEngine: @unchecked Sendable {
 
     func startRecording(channels: [OBDCommand]) async {
         guard !isRecording else { return }
+        recordingChannels = channels
         if let url = try? await recorder.start(channels: channels) {
             let start = Date()
             await MainActor.run {
@@ -195,6 +197,7 @@ final class TelemetryEngine: @unchecked Sendable {
     func stopRecording() async -> URL? {
         recordingTimerTask?.cancel()
         recordingTimerTask = nil
+        recordingChannels = []
         let url = await recorder.stop()
         await MainActor.run {
             self.isRecording = false
@@ -222,7 +225,13 @@ final class TelemetryEngine: @unchecked Sendable {
             var consecutiveTimeouts = 0
 
             while !Task.isCancelled {
-                let cmds = commandsProvider()
+                var cmds = commandsProvider()
+                if self.isRecording && !self.recordingChannels.isEmpty {
+                    let existingIds = Set(cmds.map(\.id))
+                    for ch in self.recordingChannels where !existingIds.contains(ch.id) {
+                        cmds.append(ch)
+                    }
+                }
                 if cmds.isEmpty {
                     try? await Task.sleep(for: .milliseconds(250))
                     continue
@@ -281,22 +290,24 @@ final class TelemetryEngine: @unchecked Sendable {
     }
 
     private func parseBatchResponse(_ resp: String, commands: [OBDCommand], handled: inout Set<String>) async {
-        let tokens = resp.split(whereSeparator: { $0.isWhitespace }).map { String($0).uppercased() }
-        guard let echoIdx = tokens.firstIndex(of: "41") else { return }
-        var pos = echoIdx + 1
-        while pos < tokens.count {
-            let pid = tokens[pos]
-            let len = Self.mode01Lengths[pid] ?? 1
-            if let cmd = commands.first(where: { $0.modePid.dropFirst(2) == pid }), pos + len < tokens.count {
-                let bytes = tokens[(pos + 1)...(pos + len)].compactMap { Int($0, radix: 16) }
-                let val = cmd.obdbFmt.flatMap { OBDbDecoder.decode(format: $0, bytes: bytes) }
-                    ?? FormulaEvaluator.evaluate(cmd.formula, bytes: bytes)
-                if let val {
-                    await recordDecodedValue(command: cmd, value: val)
-                    handled.insert(cmd.id)
+        let payloads = OBDbDecoder.extractPayloads(from: resp)
+        for tokens in payloads {
+            guard let echoIdx = tokens.firstIndex(of: "41") else { continue }
+            var pos = echoIdx + 1
+            while pos < tokens.count {
+                let pid = tokens[pos]
+                let len = Self.mode01Lengths[pid] ?? 1
+                if let cmd = commands.first(where: { $0.modePid.dropFirst(2) == pid }), pos + len < tokens.count {
+                    let bytes = tokens[(pos + 1)...(pos + len)].compactMap { Int($0, radix: 16) }
+                    let val = cmd.obdbFmt.flatMap { OBDbDecoder.decode(format: $0, bytes: bytes) }
+                        ?? FormulaEvaluator.evaluate(cmd.formula, bytes: bytes)
+                    if let val {
+                        await recordDecodedValue(command: cmd, value: val)
+                        handled.insert(cmd.id)
+                    }
                 }
+                pos += 1 + len
             }
-            pos += 1 + len
         }
     }
 

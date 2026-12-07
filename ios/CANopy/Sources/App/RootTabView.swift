@@ -3,6 +3,7 @@ import SwiftUI
 enum AppTab: Hashable {
     case dashboard
     case commands
+    case record
     case connection
     case help
 }
@@ -49,15 +50,18 @@ struct RootTabView: View {
                 .tag(AppTab.commands)
 
                 NavigationStack {
+                    RecordView(engine: engine, signalStore: signalStore, widgetStore: widgetStore)
+                }
+                .tabItem {
+                    Label("Record", systemImage: "record.circle")
+                }
+                .tag(AppTab.record)
+
+                NavigationStack {
                     ConnectionView(
                         engine: engine,
                         signalStore: signalStore,
-                        widgetStore: widgetStore,
-                        onReplayTutorial: { showTutorialSheet = true },
-                        onReplayLaunchAnimation: {
-                            forceFullLaunch = true
-                            showSplash = true
-                        }
+                        widgetStore: widgetStore
                     )
                 }
                 .tabItem {
@@ -66,7 +70,14 @@ struct RootTabView: View {
                 .tag(AppTab.connection)
 
                 NavigationStack {
-                    HelpView()
+                    HelpView(
+                        widgetStore: widgetStore,
+                        onReplayTutorial: { showTutorialSheet = true },
+                        onReplayLaunchAnimation: {
+                            forceFullLaunch = true
+                            showSplash = true
+                        }
+                    )
                 }
                 .tabItem {
                     Label("Help", systemImage: "questionmark.circle")

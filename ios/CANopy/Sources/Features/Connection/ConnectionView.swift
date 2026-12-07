@@ -11,10 +11,6 @@ struct ConnectionView: View {
     @State private var showHardwareProfile = false
     @State private var isBenchmarking = false
 
-    @AppStorage("canopy_appearance_mode") private var appearanceRaw = AppearanceMode.system.rawValue
-    var onReplayTutorial: (() -> Void)? = nil
-    var onReplayLaunchAnimation: (() -> Void)? = nil
-
     private let presets = [2, 5, 10, 15, 20]
 
     private var statusColor: Color {
@@ -47,7 +43,6 @@ struct ConnectionView: View {
             statusCardSection
             pollingRateSection
             demoSection
-            appSettingsSection
             hardwareSection
             developerSection
         }
@@ -235,29 +230,6 @@ struct ConnectionView: View {
         }
     }
 
-    private var appSettingsSection: some View {
-        Section("App") {
-            Picker("Appearance", selection: $appearanceRaw) {
-                ForEach(AppearanceMode.allCases) { mode in
-                    Text(mode.label).tag(mode.rawValue)
-                }
-            }
-            .pickerStyle(.segmented)
-            .onChange(of: appearanceRaw) { _, _ in
-                Haptics.selection()
-            }
-
-            if let onReplayTutorial {
-                Button {
-                    Haptics.impact(.light)
-                    onReplayTutorial()
-                } label: {
-                    Label("Replay Welcome Tutorial", systemImage: "sparkles.rectangle.stack")
-                }
-            }
-        }
-    }
-
     private var hardwareSection: some View {
         Section {
             DisclosureGroup("Hardware Profile & Benchmark", isExpanded: $showHardwareProfile) {
@@ -304,16 +276,6 @@ struct ConnectionView: View {
             } label: {
                 Label("AT Diagnostic Console", systemImage: "terminal")
                     .foregroundStyle(AppTheme.Colors.textMuted)
-            }
-
-            if let onReplayLaunchAnimation {
-                Button {
-                    Haptics.impact(.light)
-                    onReplayLaunchAnimation()
-                } label: {
-                    Label("Replay Launch Animation", systemImage: "play.circle")
-                        .foregroundStyle(AppTheme.Colors.textMuted)
-                }
             }
         }
     }

@@ -31,15 +31,15 @@ struct OnboardingTutorialView: View {
             id: 2,
             symbol: "dot.radiowaves.left.and.right",
             accent: AppTheme.Colors.warning,
-            title: "OBDLink MX+ & Simulator",
-            subtitle: "Connect wirelessly via iPhone CoreBluetooth with automatic STN2255 tuning, or toggle Simulate Adapter to test everything indoors."
+            title: "BLE Adapters & Simulator",
+            subtitle: "Connect wirelessly to any Bluetooth Low Energy (BLE) OBD-II adapter, or toggle Simulate Adapter to test everything indoors."
         ),
         TutorialStep(
             id: 3,
             symbol: "record.circle",
             accent: AppTheme.Colors.error,
             title: "Crash-Safe CSV Logging",
-            subtitle: "Tap the record button in the Dashboard toolbar to write millisecond-timestamped telemetry incrementally to disk and export via Share Sheet."
+            subtitle: "Open the Record tab to choose any signals, write millisecond-timestamped telemetry to disk, and export via Share Sheet."
         ),
     ]
 

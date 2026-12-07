@@ -21,6 +21,33 @@ final class CANopyTests: XCTestCase {
         XCTAssertEqual(rpm, 1726.0)
     }
 
+    func testOBDbDecoderUnspacedATS0AndMultiFrame() {
+        // Unspaced Mode 01 (AT S0 + AT H1)
+        let rpmBytes = OBDbDecoder.extractDataBytes(from: "7E804410C1AF8", modePid: "010C")
+        XCTAssertEqual(rpmBytes, [0x1A, 0xF8])
+
+        // Unspaced Mode 22 with CAN padding bytes
+        let socBytes = OBDbDecoder.extractDataBytes(from: "7EC0562480103E80000", modePid: "224801")
+        XCTAssertEqual(socBytes, [0x03, 0xE8])
+
+        // Multi-frame ISO-TP Mode 22 (AT S0 + AT H1)
+        let multiFrame = "SEARCHING...\r7EC100B624801112233\r7EC21445566778899AA"
+        let multiBytes = OBDbDecoder.extractDataBytes(from: multiFrame, modePid: "224801")
+        XCTAssertEqual(multiBytes, [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88])
+
+        // 29-bit CAN header unspaced
+        let extBytes = OBDbDecoder.extractDataBytes(from: "18DAF11004410C1AF8", modePid: "010C")
+        XCTAssertEqual(extBytes, [0x1A, 0xF8])
+
+        // Headerless unspaced
+        let rawBytes = OBDbDecoder.extractDataBytes(from: "410C1AF8", modePid: "010C")
+        XCTAssertEqual(rawBytes, [0x1A, 0xF8])
+
+        // Batch Mode 01 payload extraction
+        let batchPayloads = OBDbDecoder.extractPayloads(from: "7E806410C1AF80D32")
+        XCTAssertEqual(batchPayloads.first, ["41", "0C", "1A", "F8", "0D", "32"])
+    }
+
     func testSafetyAllowlistBlocksWriteServices() {
         XCTAssertTrue(ELMClient.validateCommandSafety("010C").allowed)
         XCTAssertTrue(ELMClient.validateCommandSafety("224801").allowed)

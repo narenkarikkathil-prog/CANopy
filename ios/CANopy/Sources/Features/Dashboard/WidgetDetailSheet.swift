@@ -9,6 +9,32 @@ struct WidgetDetailSheet: View {
     let onSave: (WidgetConfig) -> Void
     let onDelete: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("canopy_unit_preference") private var unitPrefRaw = UnitPreference.metric.rawValue
+
+    private var unitPreference: UnitPreference {
+        UnitPreference(rawValue: unitPrefRaw) ?? .metric
+    }
+
+    private var convertedLive: (value: Double?, unit: String) {
+        UnitConverter.convert(
+            liveValue,
+            from: command?.units,
+            override: widget.unitOverride,
+            preference: unitPreference
+        )
+    }
+
+    private var convertedHistory: [TelemetryPoint] {
+        history.map { pt in
+            let conv = UnitConverter.convert(
+                pt.value,
+                from: command?.units,
+                override: widget.unitOverride,
+                preference: unitPreference
+            )
+            return TelemetryPoint(timestamp: pt.timestamp, value: conv.value ?? pt.value)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -16,16 +42,16 @@ struct WidgetDetailSheet: View {
                 Section {
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(liveValue.map { String(format: "%.2f", $0) } ?? "—")
+                            Text(convertedLive.value.map { String(format: "%.2f", $0) } ?? "—")
                                 .font(AppTheme.Fonts.metricValue(36))
                                 .foregroundStyle(AppTheme.Colors.textPrimary)
-                            Text(command?.units ?? "")
+                            Text(convertedLive.unit)
                                 .font(.subheadline)
                                 .foregroundStyle(AppTheme.Colors.textMuted)
                         }
 
-                        if !history.isEmpty {
-                            Chart(history.suffix(80)) { pt in
+                        if !convertedHistory.isEmpty {
+                            Chart(convertedHistory.suffix(80)) { pt in
                                 AreaMark(
                                     x: .value("Time", pt.timestamp),
                                     y: .value("Value", pt.value)
@@ -60,6 +86,23 @@ struct WidgetDetailSheet: View {
                     Picker("Precision", selection: $widget.precision) {
                         ForEach(PrecisionOption.allCases) { p in
                             Text(p.label).tag(p)
+                        }
+                    }
+                    if let unitOptions = UnitConverter.availableOptions(for: command?.units) {
+                        let masterUnit = UnitConverter.resolveTargetUnit(
+                            sourceUnit: command?.units ?? "",
+                            override: nil,
+                            preference: unitPreference
+                        )
+                        Picker("Units", selection: Binding(
+                            get: { widget.unitOverride ?? masterUnit },
+                            set: { newVal in
+                                widget.unitOverride = (newVal == masterUnit) ? nil : newVal
+                            }
+                        )) {
+                            ForEach(unitOptions, id: \.self) { opt in
+                                Text(opt == masterUnit ? "\(opt) (Master)" : opt).tag(opt)
+                            }
                         }
                     }
                 }

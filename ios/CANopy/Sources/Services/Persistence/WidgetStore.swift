@@ -43,6 +43,17 @@ final class WidgetStore {
         save()
     }
 
+    func clearAllUnitOverrides() {
+        var changed = false
+        for idx in widgets.indices where widgets[idx].unitOverride != nil {
+            widgets[idx].unitOverride = nil
+            changed = true
+        }
+        if changed {
+            save()
+        }
+    }
+
     func moveWidget(from sourceId: String, to targetId: String) {
         guard let fromIdx = widgets.firstIndex(where: { $0.id == sourceId }),
               let toIdx = widgets.firstIndex(where: { $0.id == targetId }),

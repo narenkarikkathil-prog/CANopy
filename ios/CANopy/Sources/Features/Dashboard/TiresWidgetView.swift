@@ -97,12 +97,25 @@ struct TiresWidgetView: View {
         .accessibilityLabel(accessibilitySummary)
     }
 
+    @AppStorage("canopy_unit_preference") private var unitPrefRaw = UnitPreference.metric.rawValue
+
+    private var unitPreference: UnitPreference {
+        UnitPreference(rawValue: unitPrefRaw) ?? .metric
+    }
+
     @ViewBuilder
     private func cornerCell(_ corner: TireCorner, alignment: HorizontalAlignment) -> some View {
         if let entry = item(for: corner) {
-            let val = engine.liveValues[entry.widget.signalSourceId]
-            let unit = entry.widget.unitOverride ?? entry.command?.units ?? "psi"
-            let status = statusInfo(for: val)
+            let rawVal = engine.liveValues[entry.widget.signalSourceId]
+            let conv = UnitConverter.convert(
+                rawVal,
+                from: entry.command?.units ?? "psi",
+                override: entry.widget.unitOverride,
+                preference: unitPreference
+            )
+            let val = conv.value
+            let unit = conv.unit
+            let status = statusInfo(for: rawVal)
 
             Button {
                 onTapCorner(entry.widget)
@@ -201,9 +214,16 @@ struct TiresWidgetView: View {
     private var accessibilitySummary: String {
         let parts = TireCorner.allCases.compactMap { corner -> String? in
             guard let entry = item(for: corner) else { return nil }
-            let val = engine.liveValues[entry.widget.signalSourceId]
-            let unit = entry.widget.unitOverride ?? entry.command?.units ?? "psi"
-            let status = statusInfo(for: val)
+            let rawVal = engine.liveValues[entry.widget.signalSourceId]
+            let conv = UnitConverter.convert(
+                rawVal,
+                from: entry.command?.units ?? "psi",
+                override: entry.widget.unitOverride,
+                preference: unitPreference
+            )
+            let val = conv.value
+            let unit = conv.unit
+            let status = statusInfo(for: rawVal)
             if let val {
                 return "\(corner.accessibilityName) \(String(format: "%.1f", val)) \(unit) (\(status.stateText))"
             }

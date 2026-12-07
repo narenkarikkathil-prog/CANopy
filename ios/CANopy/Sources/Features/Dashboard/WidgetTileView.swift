@@ -9,13 +9,36 @@ struct WidgetTileView: View {
     var onRemove: (() -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("canopy_unit_preference") private var unitPrefRaw = UnitPreference.metric.rawValue
+
+    private var unitPreference: UnitPreference {
+        UnitPreference(rawValue: unitPrefRaw) ?? .metric
+    }
+
+    private var converted: (value: Double?, unit: String) {
+        UnitConverter.convert(
+            engine.liveValues[widget.signalSourceId],
+            from: command?.units,
+            override: widget.unitOverride,
+            preference: unitPreference
+        )
+    }
 
     private var value: Double? {
-        engine.liveValues[widget.signalSourceId]
+        converted.value
     }
 
     private var history: [TelemetryPoint] {
-        engine.historyBuffers[widget.signalSourceId] ?? []
+        let raw = engine.historyBuffers[widget.signalSourceId] ?? []
+        return raw.map { pt in
+            let conv = UnitConverter.convert(
+                pt.value,
+                from: command?.units,
+                override: widget.unitOverride,
+                preference: unitPreference
+            )
+            return TelemetryPoint(timestamp: pt.timestamp, value: conv.value ?? pt.value)
+        }
     }
 
     private var isLive: Bool {
@@ -42,13 +65,22 @@ struct WidgetTileView: View {
     }
 
     private var unitText: String {
-        widget.unitOverride ?? command?.units ?? ""
+        converted.unit
     }
 
-    private var minVal: Double { widget.scaleMin ?? command?.minVal ?? 0 }
+    private var minVal: Double {
+        if let scaleMin = widget.scaleMin { return scaleMin }
+        let rawMin = command?.minVal ?? 0
+        return UnitConverter.convert(rawMin, from: command?.units, override: widget.unitOverride, preference: unitPreference).value ?? rawMin
+    }
+
     private var maxVal: Double {
-        let maxV = widget.scaleMax ?? command?.maxVal ?? 100
-        return maxV > minVal ? maxV : minVal + 100
+        if let scaleMax = widget.scaleMax {
+            return scaleMax > minVal ? scaleMax : minVal + 100
+        }
+        let rawMax = command?.maxVal ?? 100
+        let convertedMax = UnitConverter.convert(rawMax, from: command?.units, override: widget.unitOverride, preference: unitPreference).value ?? rawMax
+        return convertedMax > minVal ? convertedMax : minVal + 100
     }
 
     private var progress: Double {
