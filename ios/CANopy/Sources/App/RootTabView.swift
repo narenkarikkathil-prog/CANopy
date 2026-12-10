@@ -109,7 +109,7 @@ struct RootTabView: View {
         }
         .preferredColorScheme(activeAppearance.colorScheme)
         .onAppear {
-            widgetStore.ensureDefaultWidgets(for: signalStore.libraryCommands)
+            widgetStore.switchVehicle(to: signalStore.activeVehicleName, defaultCommands: signalStore.libraryCommands)
             let dashIds = widgetStore.widgets.map(\.signalSourceId)
             udpService.syncSignals(vehicleName: signalStore.activeVehicleName, commands: signalStore.allCommands)
             udpService.seedChannelsIfNeeded(dashboardIds: dashIds, availableCommands: signalStore.allCommands)
@@ -132,10 +132,12 @@ struct RootTabView: View {
             }
         }
         .onChange(of: signalStore.activeVehicleName) { _, newName in
+            widgetStore.switchVehicle(to: newName, defaultCommands: signalStore.libraryCommands)
             udpService.syncSignals(vehicleName: newName, commands: signalStore.allCommands)
-            if widgetStore.widgets.isEmpty {
-                widgetStore.ensureDefaultWidgets(for: signalStore.libraryCommands)
-            }
+            udpService.seedChannelsIfNeeded(
+                dashboardIds: widgetStore.widgets.map(\.signalSourceId),
+                availableCommands: signalStore.allCommands
+            )
         }
         .onChange(of: signalStore.allCommands.count) { _, _ in
             udpService.syncSignals(vehicleName: signalStore.activeVehicleName, commands: signalStore.allCommands)

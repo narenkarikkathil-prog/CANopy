@@ -167,4 +167,20 @@ final class CANopyTests: XCTestCase {
         XCTAssertEqual(sigs["HV SoC"], 78.5)
         XCTAssertEqual(sigs["Vehicle Speed"], 42.25)
     }
+
+    func testWidgetStoreSwitchVehicleSeedsDefaults() {
+        let signalStore = SignalStore()
+        let widgetStore = WidgetStore()
+
+        for def in SignalStore.vehicleCatalog {
+            signalStore.activeVehicleName = def.name
+            widgetStore.switchVehicle(to: def.name, defaultCommands: signalStore.libraryCommands)
+            let validIds = Set(signalStore.libraryCommands.map(\.id))
+            XCTAssertFalse(widgetStore.widgets.isEmpty, "Expected default widgets for \(def.name)")
+            XCTAssertTrue(
+                widgetStore.widgets.allSatisfy { validIds.contains($0.signalSourceId) },
+                "All widgets for \(def.name) must match active vehicle commands"
+            )
+        }
+    }
 }

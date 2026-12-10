@@ -61,7 +61,7 @@ final class TelemetryEngine: @unchecked Sendable {
     var extraChannelsProvider: (@Sendable () async -> [OBDCommand])?
 
     private static let mode01Lengths: [String: Int] = [
-        "04": 1, "05": 1, "0B": 1, "0C": 2, "0D": 1, "0F": 1,
+        "01": 4, "02": 2, "03": 2, "04": 1, "05": 1, "0B": 1, "0C": 2, "0D": 1, "0F": 1,
         "10": 2, "11": 1, "1F": 2, "2F": 1, "42": 2, "46": 1, "5C": 1,
     ]
 

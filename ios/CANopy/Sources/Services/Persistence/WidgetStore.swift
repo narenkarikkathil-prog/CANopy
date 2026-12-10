@@ -5,15 +5,61 @@ final class WidgetStore {
     static let maxWidgets = 8
 
     private(set) var widgets: [WidgetConfig] = []
+    private var activeVehicleKey: String = "default"
 
     init() {
         self.widgets = PersistenceStore.shared.load([WidgetConfig].self, fileName: "widgets.json") ?? []
     }
 
+    private func fileName(for vehicleName: String) -> String {
+        let safe = vehicleName
+            .lowercased()
+            .replacingOccurrences(of: "[^a-z0-9]+", with: "_", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "_"))
+        return "widgets_\(safe.isEmpty ? "default" : safe).json"
+    }
+
+    func switchVehicle(to vehicleName: String, defaultCommands: [OBDCommand]) {
+        activeVehicleKey = vehicleName
+        let perVehicleFile = fileName(for: vehicleName)
+        let validIds = Set(defaultCommands.map(\.id))
+
+        if let saved = PersistenceStore.shared.load([WidgetConfig].self, fileName: perVehicleFile),
+           saved.contains(where: { validIds.contains($0.signalSourceId) }) {
+            widgets = saved
+            return
+        }
+
+        // Migrate legacy widgets.json if its signals match this vehicle
+        if let legacy = PersistenceStore.shared.load([WidgetConfig].self, fileName: "widgets.json"),
+           legacy.contains(where: { validIds.contains($0.signalSourceId) }) {
+            widgets = legacy
+            save()
+            return
+        }
+
+        widgets = []
+        ensureDefaultWidgets(for: defaultCommands)
+    }
+
     func ensureDefaultWidgets(for commands: [OBDCommand]) {
         guard widgets.isEmpty, !commands.isEmpty else { return }
-        let preferred = Array(commands.prefix(6))
-        widgets = preferred.enumerated().map { idx, cmd in
+        // Prefer common numeric telemetry PIDs when available (RPM, Speed, Coolant, Load, SoC, Voltage)
+        let preferredPids = ["010C", "010D", "0105", "0104", "0111", "0142", "224801", "22480D"]
+        var chosen: [OBDCommand] = []
+        for pid in preferredPids {
+            if let match = commands.first(where: { cmd in cmd.modePid == pid && !chosen.contains(where: { $0.id == cmd.id }) }) {
+                chosen.append(match)
+            }
+            if chosen.count >= 6 { break }
+        }
+        if chosen.count < 6 {
+            for cmd in commands where !chosen.contains(where: { $0.id == cmd.id }) {
+                chosen.append(cmd)
+                if chosen.count >= 6 { break }
+            }
+        }
+        widgets = chosen.enumerated().map { idx, cmd in
             WidgetConfig(
                 slotIndex: idx,
                 type: idx < 2 ? .gauge : .lineGraph,
@@ -71,6 +117,6 @@ final class WidgetStore {
     }
 
     private func save() {
-        PersistenceStore.shared.save(widgets, fileName: "widgets.json")
+        PersistenceStore.shared.save(widgets, fileName: fileName(for: activeVehicleKey))
     }
 }

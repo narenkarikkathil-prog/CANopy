@@ -66,6 +66,12 @@ actor MockOBDTransport: OBDTransport {
             let b = Int(100 + 50 * cos(t * 0.9)) & 0xFF
             return "7EC 05 62 \(did.prefix(2)) \(did.suffix(2)) \(String(format: "%02X %02X", a, b))"
         }
+        if cmd.hasPrefix("21") && cmd.count >= 4 {
+            let pid = String(cmd.dropFirst(2).prefix(2))
+            let a = Int(120 + 40 * sin(t * 0.5)) & 0xFF
+            let b = Int(90 + 30 * cos(t * 0.7)) & 0xFF
+            return "7E8 04 61 \(pid) \(String(format: "%02X %02X", a, b))"
+        }
         return "NO DATA"
     }
 
@@ -84,6 +90,11 @@ actor MockOBDTransport: OBDTransport {
             return [String(format: "%02X", (mv >> 8) & 0xFF), String(format: "%02X", mv & 0xFF)]
         case "11": // Throttle %
             return [String(format: "%02X", Int(35 + 25 * abs(sin(t * 0.8))))]
+        case "01": // Monitor status (4 bytes)
+            return ["00", "07", "65", "00"]
+        case "04", "0B", "0F", "2F", "46", "5C": // 1-byte Mode 01 PIDs
+            let val = Int(100 + 40 * sin(t * 0.5)) & 0xFF
+            return [String(format: "%02X", val)]
         default:
             let val = Int(120 + 60 * sin(t * 0.5)) & 0xFF
             return [String(format: "%02X", val), "5A"]
