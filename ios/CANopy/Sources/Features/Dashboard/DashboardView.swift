@@ -16,6 +16,7 @@ struct DashboardView: View {
     let engine: TelemetryEngine
     let signalStore: SignalStore
     let widgetStore: WidgetStore
+    let udpService: UDPStreamService
     let onOpenConnection: () -> Void
     let onOpenCommands: () -> Void
 
@@ -129,7 +130,7 @@ struct DashboardView: View {
                        case .tires = rows.last {
                         compactAddTile
                     } else if widgetStore.widgets.count < WidgetStore.maxWidgets,
-                              case .pair(_, .some) = rows.last {
+                              case .pair(_, .some(_)) = rows.last {
                         compactAddTile
                     }
                 }
@@ -235,7 +236,8 @@ struct DashboardView: View {
                 ConnectionView(
                     engine: engine,
                     signalStore: signalStore,
-                    widgetStore: widgetStore
+                    widgetStore: widgetStore,
+                    udpService: udpService
                 )
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {

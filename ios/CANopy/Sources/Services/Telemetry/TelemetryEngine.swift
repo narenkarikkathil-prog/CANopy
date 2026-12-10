@@ -57,6 +57,9 @@ final class TelemetryEngine: @unchecked Sendable {
     private var activeHeader: String?
     private var requestTimestamps: [Date] = []
 
+    var onValuesSnapshot: (@Sendable ([String: Double]) -> Void)?
+    var extraChannelsProvider: (@Sendable () async -> [OBDCommand])?
+
     private static let mode01Lengths: [String: Int] = [
         "04": 1, "05": 1, "0B": 1, "0C": 2, "0D": 1, "0F": 1,
         "10": 2, "11": 1, "1F": 2, "2F": 1, "42": 2, "46": 1, "5C": 1,
@@ -232,6 +235,15 @@ final class TelemetryEngine: @unchecked Sendable {
                         cmds.append(ch)
                     }
                 }
+                if let provider = self.extraChannelsProvider {
+                    let extra = await provider()
+                    if !extra.isEmpty {
+                        let existingIds = Set(cmds.map(\.id))
+                        for ch in extra where !existingIds.contains(ch.id) {
+                            cmds.append(ch)
+                        }
+                    }
+                }
                 if cmds.isEmpty {
                     try? await Task.sleep(for: .milliseconds(250))
                     continue
@@ -325,6 +337,8 @@ final class TelemetryEngine: @unchecked Sendable {
         if await recorder.isRecording {
             await recorder.appendSample(command: command, snapshot: stagedValues)
         }
+
+        onValuesSnapshot?(stagedValues)
 
         // Throttle UI state refreshes to ~12 fps (80ms)
         if now.timeIntervalSince(lastUIFlush) >= 0.08 {

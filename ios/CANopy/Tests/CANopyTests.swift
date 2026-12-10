@@ -106,4 +106,65 @@ final class CANopyTests: XCTestCase {
         XCTAssertEqual(result.structuredErrors[3].row, 5)
         XCTAssertEqual(result.structuredErrors[3].column, "MIN_VAL")
     }
+
+    func testUDPPacketEncoderBinaryAndJSON() throws {
+        let start = Date(timeIntervalSince1970: 1000.0)
+        let now = Date(timeIntervalSince1970: 1002.5)
+        let channels: [(id: String, name: String)] = [
+            ("soc", "HV SoC"),
+            ("spd", "Vehicle Speed"),
+        ]
+        let values: [String: Double] = [
+            "soc": 78.5,
+            "spd": 42.25,
+        ]
+
+        // Binary float64 LE: [2.5, 78.5, 42.25] -> 24 bytes
+        let f64Packet = UDPPacketEncoder.encode(
+            format: .binaryF64,
+            timestamp: now,
+            streamStart: start,
+            vehicleName: "Ford Mustang Mach-E",
+            channels: channels,
+            values: values
+        )
+        XCTAssertEqual(f64Packet.data.count, 24)
+        XCTAssertEqual(f64Packet.floats, [2.5, 78.5, 42.25])
+        let decodedTime = f64Packet.data.withUnsafeBytes { raw -> Double in
+            let bits = raw.load(fromByteOffset: 0, as: UInt64.self)
+            return Double(bitPattern: UInt64(littleEndian: bits))
+        }
+        XCTAssertEqual(decodedTime, 2.5, accuracy: 1e-9)
+
+        // Binary float32 LE: [2.5, 78.5, 42.25] -> 12 bytes
+        let f32Packet = UDPPacketEncoder.encode(
+            format: .binaryF32,
+            timestamp: now,
+            streamStart: start,
+            vehicleName: "Ford Mustang Mach-E",
+            channels: channels,
+            values: values
+        )
+        XCTAssertEqual(f32Packet.data.count, 12)
+        let decodedSocF32 = f32Packet.data.withUnsafeBytes { raw -> Float in
+            let bits = raw.load(fromByteOffset: 4, as: UInt32.self)
+            return Float(bitPattern: UInt32(littleEndian: bits))
+        }
+        XCTAssertEqual(decodedSocF32, 78.5, accuracy: 1e-5)
+
+        // JSON payload
+        let jsonPacket = UDPPacketEncoder.encode(
+            format: .json,
+            timestamp: now,
+            streamStart: start,
+            vehicleName: "Ford Mustang Mach-E",
+            channels: channels,
+            values: values
+        )
+        let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: jsonPacket.data) as? [String: Any])
+        XCTAssertEqual(obj["vehicle"] as? String, "Ford Mustang Mach-E")
+        let sigs = try XCTUnwrap(obj["signals"] as? [String: Double])
+        XCTAssertEqual(sigs["HV SoC"], 78.5)
+        XCTAssertEqual(sigs["Vehicle Speed"], 42.25)
+    }
 }

@@ -4,6 +4,7 @@ struct ConnectionView: View {
     @Bindable var engine: TelemetryEngine
     let signalStore: SignalStore
     let widgetStore: WidgetStore
+    @Bindable var udpService: UDPStreamService
 
     @State private var showScannerSheet = false
     @State private var showConnectionHelp = false
@@ -43,6 +44,7 @@ struct ConnectionView: View {
             statusCardSection
             pollingRateSection
             demoSection
+            streamingSection
             hardwareSection
             developerSection
         }
@@ -227,6 +229,27 @@ struct ConnectionView: View {
                     }
                 }
             ))
+        }
+    }
+
+    private var streamingSection: some View {
+        Section("Live Stream") {
+            NavigationLink {
+                UDPStreamView(
+                    udpService: udpService,
+                    signalStore: signalStore,
+                    widgetStore: widgetStore
+                )
+            } label: {
+                HStack {
+                    Label("UDP Stream", systemImage: "wave.3.right")
+                        .foregroundStyle(AppTheme.Colors.textPrimary)
+                    Spacer()
+                    Text(udpService.config.isEnabled ? "\(udpService.config.rateHz) Hz" : "Off")
+                        .font(AppTheme.Fonts.tabularCaption.weight(.medium))
+                        .foregroundStyle(udpService.config.isEnabled ? AppTheme.Colors.ok : AppTheme.Colors.textMuted)
+                }
+            }
         }
     }
 

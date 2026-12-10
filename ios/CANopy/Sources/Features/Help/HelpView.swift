@@ -55,6 +55,11 @@ struct HelpView: View {
             body: "Tap Record in the Dashboard toolbar to save timestamped readings to disk. Tap Stop to export a CSV file through the iOS Share Sheet."
         ),
         HelpTopic(
+            group: .signalsAndCSV,
+            title: "UDP streaming over Wi-Fi",
+            body: "Open Connection > UDP Stream to send live telemetry to Python, MATLAB, or Simulink on your Mac or PC. Enter your computer's Wi-Fi IP address, choose Binary (float64/float32 LE) or JSON, and copy the ready-to-run receiver script."
+        ),
+        HelpTopic(
             group: .safety,
             title: "Read-only safety guard",
             body: "CANopy only allows read-only OBD-II services (01, 02, 09, 19, 21, 22). Commands that change settings, reset modules, or clear trouble codes (10, 11, 14, 27, 2E, 2F, 31) are always blocked."

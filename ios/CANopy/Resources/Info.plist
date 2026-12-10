@@ -28,6 +28,8 @@
 	<string>CANopy uses Bluetooth Low Energy to connect to your OBDLink MX+ or OBD-II adapter for live vehicle telemetry.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>CANopy uses Bluetooth Low Energy to communicate with OBD-II diagnostic adapters.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>CANopy uses the local Wi-Fi network to stream live vehicle telemetry over UDP to your Mac or PC.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UILaunchScreen</key>

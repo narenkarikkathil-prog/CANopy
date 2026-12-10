@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1BF2567093014CE591B31091 /* UDPStreamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDEED3E0FB774DB9A7276271 /* UDPStreamView.swift */; };
+		C17A25A7A08640D2A6685048 /* UDPStreamService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B1270B59F349B7BC600886 /* UDPStreamService.swift */; };
+		4BD4D6B66BA243B887B0B2C9 /* UDPTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BFE04A7801D48E193C64089 /* UDPTypes.swift */; };
 		05C6818C811702C91BEF897B /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41D9245FAF0F8EB240D946DD /* RootTabView.swift */; };
 		0EEACB576E158B5D4B1B6A16 /* WidgetConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBA2BBB69B41C12260F8939D /* WidgetConfig.swift */; };
 		0F27E53B4E6D6C36DEF64913 /* BLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A845ED2D6A74D07739C8C70 /* BLEManager.swift */; };
@@ -60,6 +63,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		BDEED3E0FB774DB9A7276271 /* UDPStreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UDPStreamView.swift; path = Sources/Features/Connection/UDPStreamView.swift; sourceTree = "<group>"; };
+		79B1270B59F349B7BC600886 /* UDPStreamService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UDPStreamService.swift; path = Sources/Services/Streaming/UDPStreamService.swift; sourceTree = "<group>"; };
+		6BFE04A7801D48E193C64089 /* UDPTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UDPTypes.swift; path = Sources/Models/UDPTypes.swift; sourceTree = "<group>"; };
 		05E7599F4BBDB52DF5927E2F /* WidgetTileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WidgetTileView.swift; path = Sources/Features/Dashboard/WidgetTileView.swift; sourceTree = "<group>"; };
 		E1F2A3B4C5D6E7F8A9B0C1D3 /* TiresWidgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TiresWidgetView.swift; path = Sources/Features/Dashboard/TiresWidgetView.swift; sourceTree = "<group>"; };
 		12FDAF0FF593BAABFD3DA7E7 /* AppearanceMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppearanceMode.swift; path = Sources/Shared/AppearanceMode.swift; sourceTree = "<group>"; };
@@ -164,6 +170,7 @@
 				66968053458060DB98227D50 /* StatusToolbarItems.swift */,
 				DC559DC00AA2F441A5418CA6 /* ATConsoleView.swift */,
 				152037293EFD7F90ABEF0801 /* ConnectionView.swift */,
+				BDEED3E0FB774DB9A7276271 /* UDPStreamView.swift */,
 				83171A56E131B622A9C9DA0D /* DashboardView.swift */,
 				51916F8E7631F3652D400EC0 /* WidgetDetailSheet.swift */,
 				05E7599F4BBDB52DF5927E2F /* WidgetTileView.swift */,
@@ -175,6 +182,7 @@
 				F1A2B3C4D5E6F7A8B9C0D1E5 /* GaugeSweepLaunchView.swift */,
 				EF8064D4E3A4955ACCE9B6D5 /* BLETypes.swift */,
 				1428E45EF5BF9C071836EF37 /* OBDCommand.swift */,
+				6BFE04A7801D48E193C64089 /* UDPTypes.swift */,
 				CBA2BBB69B41C12260F8939D /* WidgetConfig.swift */,
 				1A845ED2D6A74D07739C8C70 /* BLEManager.swift */,
 				8BCA6E85397FC62E3345AAFC /* MockOBDTransport.swift */,
@@ -187,6 +195,7 @@
 				24CB05D26A9F8B845E91849F /* SignalStore.swift */,
 				F35688C539EB294C982C4FDE /* TelemetryEngine.swift */,
 				5DA584AF29CA365E312CAB47 /* TelemetryRecorder.swift */,
+				79B1270B59F349B7BC600886 /* UDPStreamService.swift */,
 				12FDAF0FF593BAABFD3DA7E7 /* AppearanceMode.swift */,
 				8866FE19AECE4F829C767B71 /* CanopyLogoView.swift */,
 				626230E8AC6AA92B753DBCCC /* Haptics.swift */,
@@ -328,6 +337,9 @@
 				89341928FB4A0509F2AE95E9 /* SignalStore.swift in Sources */,
 				ED38F4C78A57B9278D9E93D0 /* TelemetryEngine.swift in Sources */,
 				99E446B2660D79EF2A173807 /* TelemetryRecorder.swift in Sources */,
+				1BF2567093014CE591B31091 /* UDPStreamView.swift in Sources */,
+				C17A25A7A08640D2A6685048 /* UDPStreamService.swift in Sources */,
+				4BD4D6B66BA243B887B0B2C9 /* UDPTypes.swift in Sources */,
 				A3573A8900D0DA2D7D4FB51E /* AppearanceMode.swift in Sources */,
 				FE10A11C8D8751C8B3279B29 /* CanopyLogoView.swift in Sources */,
 				99B0CECB0DACEE3BCFE75CC2 /* Haptics.swift in Sources */,

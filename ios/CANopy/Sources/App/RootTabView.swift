@@ -13,6 +13,7 @@ struct RootTabView: View {
     @State private var engine = TelemetryEngine()
     @State private var signalStore = SignalStore()
     @State private var widgetStore = WidgetStore()
+    @State private var udpService = UDPStreamService()
 
     @State private var showSplash = true
     @State private var forceFullLaunch = false
@@ -32,6 +33,7 @@ struct RootTabView: View {
                         engine: engine,
                         signalStore: signalStore,
                         widgetStore: widgetStore,
+                        udpService: udpService,
                         onOpenConnection: { selectedTab = .connection },
                         onOpenCommands: { selectedTab = .commands }
                     )
@@ -61,7 +63,8 @@ struct RootTabView: View {
                     ConnectionView(
                         engine: engine,
                         signalStore: signalStore,
-                        widgetStore: widgetStore
+                        widgetStore: widgetStore,
+                        udpService: udpService
                     )
                 }
                 .tabItem {
@@ -107,11 +110,35 @@ struct RootTabView: View {
         .preferredColorScheme(activeAppearance.colorScheme)
         .onAppear {
             widgetStore.ensureDefaultWidgets(for: signalStore.libraryCommands)
+            let dashIds = widgetStore.widgets.map(\.signalSourceId)
+            udpService.syncSignals(vehicleName: signalStore.activeVehicleName, commands: signalStore.allCommands)
+            udpService.seedChannelsIfNeeded(dashboardIds: dashIds, availableCommands: signalStore.allCommands)
+
+            engine.onValuesSnapshot = { [weak udpService] values in
+                Task { @MainActor in
+                    guard let udpService else { return }
+                    udpService.publishIfEnabled(
+                        values: values,
+                        vehicleName: udpService.syncedVehicleName,
+                        availableCommands: udpService.syncedCommands
+                    )
+                }
+            }
+            engine.extraChannelsProvider = { [weak udpService] in
+                guard let udpService else { return [] }
+                return await MainActor.run {
+                    udpService.activeSelectedCommands()
+                }
+            }
         }
-        .onChange(of: signalStore.activeVehicleName) { _, _ in
+        .onChange(of: signalStore.activeVehicleName) { _, newName in
+            udpService.syncSignals(vehicleName: newName, commands: signalStore.allCommands)
             if widgetStore.widgets.isEmpty {
                 widgetStore.ensureDefaultWidgets(for: signalStore.libraryCommands)
             }
+        }
+        .onChange(of: signalStore.allCommands.count) { _, _ in
+            udpService.syncSignals(vehicleName: signalStore.activeVehicleName, commands: signalStore.allCommands)
         }
     }
 }
