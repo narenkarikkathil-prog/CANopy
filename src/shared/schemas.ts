@@ -95,31 +95,19 @@ export const streamConfigSchema = z.object({
   udpEnabled: z.boolean(),
   udpHost: z.string().min(1),
   udpPort: z.number().int().min(1024).max(65535),
-});
-
-export const dbcDatabaseSchema = z.object({
-  fileName: z.string().min(1),
-  messages: z.array(
-    z.object({
-      id: z.number().int().nonnegative(),
-      idHex: z.string(),
-      name: z.string(),
-      dlc: z.number().int().min(0).max(64),
-      sender: z.string(),
-      signals: z.array(
-        z.object({
-          name: z.string(),
-          startBit: z.number(),
-          length: z.number(),
-          littleEndian: z.boolean(),
-          signed: z.boolean(),
-          scale: z.number(),
-          offset: z.number(),
-          min: z.number(),
-          max: z.number(),
-          unit: z.string(),
-        })
-      ),
-    })
-  ),
+  udpFormat: z.enum(['binary_f64', 'binary_f32', 'json']).default('binary_f64'),
+  udpRateHz: z.number().min(1).max(60).default(20),
+  httpEnabled: z.boolean().default(false),
+  httpPort: z.number().int().min(1024).max(65535).default(8080),
+  vehicleName: z.string().default('Ford Mustang Mach-E'),
+  channelIds: z.array(z.string()).default([]),
+  channelMeta: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        units: z.string(),
+      })
+    )
+    .optional(),
 });

@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useVehicle } from '../../context/VehicleContext';
 import { CsvUploader } from './CsvUploader';
 import { CommandLibraryTable } from './CommandLibraryTable';
 import { CustomCommandBuilder } from './CustomCommandBuilder';
 
 export const CommandsView: React.FC = () => {
-  const [subTab, setSubTab] = useState<'library' | 'builder' | 'csv'>('library');
+  const { availableCommands } = useVehicle();
+  const [subTab, setSubTab] = useState<'library' | 'custom' | 'builder' | 'csv'>('library');
+  const customCount = useMemo(
+    () => availableCommands.filter((c) => c.isCustom).length,
+    [availableCommands]
+  );
 
   return (
     <div className="commands-view-container">
@@ -17,6 +23,13 @@ export const CommandsView: React.FC = () => {
             onClick={() => setSubTab('library')}
           >
             Signal Library
+          </button>
+          <button
+            type="button"
+            className={subTab === 'custom' ? 'active' : ''}
+            onClick={() => setSubTab('custom')}
+          >
+            Custom Commands ({customCount})
           </button>
           <button
             type="button"
@@ -37,6 +50,9 @@ export const CommandsView: React.FC = () => {
 
       <div className="sub-view-content">
         {subTab === 'library' && <CommandLibraryTable />}
+        {subTab === 'custom' && (
+          <CommandLibraryTable customOnly onOpenBuilder={() => setSubTab('builder')} />
+        )}
         {subTab === 'builder' && <CustomCommandBuilder />}
         {subTab === 'csv' && <CsvUploader />}
       </div>

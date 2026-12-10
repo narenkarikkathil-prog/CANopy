@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { UnitCategory } from '../../shared/unitConverter';
 import type {
   AlertEvent,
   AlertRule,
@@ -6,6 +7,7 @@ import type {
   LoggerStatus,
   SignalDefinition,
   StreamConfig,
+  TelemetryBatch,
   UnitSystem,
 } from '../../shared/types';
 
@@ -40,6 +42,9 @@ interface TelemetryStoreState {
   pollingRateHz: number;
   actualRateHz: number;
   unitSystem: UnitSystem;
+  customCategoryUnits: Partial<Record<UnitCategory, string>>;
+  signalUnitOverrides: Record<string, string>;
+  exportInDisplayUnits: boolean;
   values: Record<string, number>;
   history: Record<string, HistoryPoint[]>;
 
@@ -54,6 +59,9 @@ interface TelemetryStoreState {
   stopPolling: () => Promise<void>;
   setPollingRateHz: (rate: number) => Promise<void>;
   setUnitSystem: (sys: UnitSystem) => void;
+  setCustomCategoryUnit: (cat: UnitCategory, unit: string) => void;
+  setSignalUnitOverride: (signalId: string, unit: string) => void;
+  setExportInDisplayUnits: (enabled: boolean) => void;
 
   addAlertRule: (rule: AlertRule) => Promise<void>;
   removeAlertRule: (id: string) => Promise<void>;
@@ -93,6 +101,23 @@ export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
   pollingRateHz: 20,
   actualRateHz: 0,
   unitSystem: (localStorage.getItem('canopy_unit_system') as UnitSystem) || 'metric',
+  customCategoryUnits: (() => {
+    try {
+      const r = localStorage.getItem('canopy_custom_units');
+      return r ? (JSON.parse(r) as Partial<Record<UnitCategory, string>>) : {};
+    } catch {
+      return {};
+    }
+  })(),
+  signalUnitOverrides: (() => {
+    try {
+      const r = localStorage.getItem('canopy_signal_unit_overrides');
+      return r ? (JSON.parse(r) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  })(),
+  exportInDisplayUnits: localStorage.getItem('canopy_export_display_units') === '1',
   values: {},
   history: {},
 
@@ -114,7 +139,14 @@ export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
     wsPort: 8765,
     udpEnabled: false,
     udpHost: '127.0.0.1',
-    udpPort: 9876,
+    udpPort: 5000,
+    udpFormat: 'binary_f64',
+    udpRateHz: 20,
+    httpEnabled: false,
+    httpPort: 8080,
+    vehicleName: 'Ford Mustang Mach-E',
+    channelIds: [],
+    channelMeta: [],
   },
 
   initTelemetryListeners: () => {
@@ -125,43 +157,76 @@ export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
     void api.getStreamConfig().then((streamConfig) => set({ streamConfig }));
     void api.setAlertRules(get().alertRules);
 
-    const unsubBatch = api.onTelemetryBatch((batch) => {
-      const tSec = batch.timestamp / 1000;
+    let pendingBatches: TelemetryBatch[] = [];
+    let rafId: number | null = null;
+
+    const flushBatches = () => {
+      rafId = null;
+      if (pendingBatches.length === 0) return;
+      const batches = pendingBatches;
+      pendingBatches = [];
+
       set((prev) => {
         const nextHistory = { ...prev.history };
-        for (const [sigId, val] of Object.entries(batch.values)) {
-          let arr = nextHistory[sigId];
-          if (!arr) {
-            arr = [];
-            nextHistory[sigId] = arr;
-          }
-          arr.push({ t: tSec, v: val });
-          if (arr.length > MAX_RING_POINTS) {
-            arr.shift();
-          }
-        }
-
+        let nextValues = prev.values;
+        let latestRate = prev.actualRateHz;
         let nextAlerts = prev.recentAlerts;
-        if (batch.alerts.length > 0) {
-          const hasSound = batch.alerts.some((a) =>
-            prev.alertRules.find((r) => r.id === a.ruleId)?.soundEnabled
-          );
-          if (hasSound) playAlertBeep();
-          nextAlerts = [...batch.alerts, ...prev.recentAlerts].slice(0, 10);
+
+        for (const batch of batches) {
+          const tSec = batch.timestamp / 1000;
+          nextValues = { ...nextValues, ...batch.values };
+          latestRate = batch.actualRateHz;
+
+          for (const [sigId, val] of Object.entries(batch.values)) {
+            let arr = nextHistory[sigId];
+            if (!arr) {
+              arr = [];
+              nextHistory[sigId] = arr;
+            } else {
+              arr = [...arr];
+              nextHistory[sigId] = arr;
+            }
+            arr.push({ t: tSec, v: val });
+            if (arr.length > MAX_RING_POINTS) {
+              arr.shift();
+            }
+          }
+
+          if (batch.alerts.length > 0) {
+            const hasSound = batch.alerts.some((a) =>
+              prev.alertRules.find((r) => r.id === a.ruleId)?.soundEnabled
+            );
+            if (hasSound) playAlertBeep();
+            nextAlerts = [...batch.alerts, ...nextAlerts].slice(0, 10);
+          }
         }
 
         return {
-          values: { ...prev.values, ...batch.values },
+          values: nextValues,
           history: nextHistory,
-          actualRateHz: batch.actualRateHz,
+          actualRateHz: latestRate,
           recentAlerts: nextAlerts,
         };
       });
+    };
+
+    const unsubBatch = api.onTelemetryBatch((batch) => {
+      pendingBatches.push(batch);
+      if (rafId === null) {
+        if (typeof requestAnimationFrame === 'function') {
+          rafId = requestAnimationFrame(flushBatches);
+        } else {
+          flushBatches();
+        }
+      }
     });
 
     const unsubLogger = api.onLoggerStatus((loggerStatus) => set({ loggerStatus }));
 
     return () => {
+      if (rafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafId);
+      }
       unsubBatch();
       unsubLogger();
     };
@@ -190,6 +255,27 @@ export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
   setUnitSystem: (unitSystem) => {
     localStorage.setItem('canopy_unit_system', unitSystem);
     set({ unitSystem });
+  },
+
+  setCustomCategoryUnit: (cat, unit) => {
+    const next = { ...get().customCategoryUnits };
+    if (!unit || unit === 'follow') delete next[cat];
+    else next[cat] = unit;
+    localStorage.setItem('canopy_custom_units', JSON.stringify(next));
+    set({ customCategoryUnits: next });
+  },
+
+  setSignalUnitOverride: (signalId, unit) => {
+    const next = { ...get().signalUnitOverrides };
+    if (!unit || unit === 'follow') delete next[signalId];
+    else next[signalId] = unit;
+    localStorage.setItem('canopy_signal_unit_overrides', JSON.stringify(next));
+    set({ signalUnitOverrides: next });
+  },
+
+  setExportInDisplayUnits: (exportInDisplayUnits) => {
+    localStorage.setItem('canopy_export_display_units', exportInDisplayUnits ? '1' : '0');
+    set({ exportInDisplayUnits });
   },
 
   addAlertRule: async (rule) => {

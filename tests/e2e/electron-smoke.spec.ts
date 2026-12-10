@@ -22,31 +22,33 @@ test('Electron app opens every screen, connects Simulator, adds widget, records 
     await simRow.getByRole('button', { name: 'Connect' }).click();
     await expect(window.getByText('STN2255 v5.6.5', { exact: true })).toBeVisible({ timeout: 10_000 });
 
-    // 2. Dashboard: add a widget, start/stop polling, record CSV briefly
+    // 2. Dashboard: enter Edit mode, add a widget, start/stop polling, record CSV briefly
     await window.getByRole('button', { name: 'Dashboard', exact: true }).click();
+    await window.getByRole('button', { name: 'Edit', exact: true }).click();
     await window.getByRole('button', { name: 'Widget', exact: true }).click();
     await window.getByRole('button', { name: 'Add to Grid' }).click();
+    await window.getByRole('button', { name: 'Done', exact: true }).click();
     await window.getByRole('button', { name: /Start Live/i }).click();
-    await window.getByRole('button', { name: /Record CSV/i }).click();
+    await window.getByRole('button', { name: 'Record', exact: true }).click();
     await window.waitForTimeout(300);
-    await window.getByRole('button', { name: /Stop Log/i }).click();
+    await window.getByRole('button', { name: /Stop \(/i }).click();
     await window.getByRole('button', { name: 'Stop Live' }).click();
 
-    // 3. Visit remaining screens: Signals, CAN Monitor, Diagnostics, Replay, Settings, Help
+    // 3. Visit remaining screens: Signals, Diagnostics, Record & Replay, Developer, Settings, Help
     await window.getByRole('button', { name: 'Signals', exact: true }).click();
     await expect(window.getByRole('button', { name: 'Signal Library' })).toBeVisible();
-
-    await window.getByRole('button', { name: 'CAN Monitor', exact: true }).click();
-    await expect(window.getByRole('heading', { name: 'Raw CAN Monitor', exact: true })).toBeVisible();
 
     await window.getByRole('button', { name: 'Diagnostics', exact: true }).click();
     await expect(window.getByRole('heading', { name: 'Vehicle Diagnostics' })).toBeVisible();
 
-    await window.getByRole('button', { name: 'Replay', exact: true }).click();
+    await window.getByRole('button', { name: 'Record & Replay', exact: true }).click();
     await expect(window.getByRole('heading', { name: 'Replay & Analysis', exact: true })).toBeVisible();
 
+    await window.getByRole('button', { name: 'Developer', exact: true }).click();
+    await expect(window.getByText('Stream Channel Mapper')).toBeVisible();
+
     await window.getByRole('button', { name: 'Settings', exact: true }).click();
-    await expect(window.getByRole('heading', { name: /Appearance, Units/i })).toBeVisible();
+    await expect(window.getByRole('heading', { name: /Appearance & Density/i })).toBeVisible();
 
     await window.getByRole('button', { name: 'Help', exact: true }).click();
     await expect(window.locator('main')).toBeVisible();

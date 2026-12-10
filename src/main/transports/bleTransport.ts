@@ -84,7 +84,7 @@ let nobleLoadError: string | null = null;
 
 async function getNoble(): Promise<NobleModule | null> {
   if (process.env.CANOPY_DISABLE_NATIVE_BLE === '1') {
-    nobleLoadError = 'Disabled in headless test mode';
+    nobleLoadError = 'Bluetooth LE is unavailable in this environment.';
     return null;
   }
   if (cachedNoble) return cachedNoble;
@@ -106,6 +106,35 @@ export async function checkBleAvailability(): Promise<{ available: boolean; reas
     return {
       available: false,
       reason: nobleLoadError ?? 'Native BLE module failed to load.',
+    };
+  }
+
+  // On Windows/macOS, noble.state may start as 'unknown' briefly while the adapter initializes
+  if (noble.state === 'unknown') {
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        cleanup();
+        resolve();
+      }, 900);
+      const onState = (s: unknown) => {
+        if (typeof s === 'string' && s !== 'unknown') {
+          cleanup();
+          resolve();
+        }
+      };
+      const cleanup = () => {
+        clearTimeout(timer);
+        if (noble.off) noble.off('stateChange', onState);
+        else noble.removeListener?.('stateChange', onState);
+      };
+      noble.on('stateChange', onState);
+    });
+  }
+
+  if (noble.state === 'poweredOff') {
+    return {
+      available: false,
+      reason: 'Bluetooth is turned off. Enable Bluetooth in Settings and click Scan Adapters.',
     };
   }
   if (noble.state === 'unsupported' || noble.state === 'unauthorized') {

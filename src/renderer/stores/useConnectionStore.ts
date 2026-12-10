@@ -41,6 +41,9 @@ interface ConnectionStoreState {
   clearLogs: () => void;
 }
 
+let listenerRefCount = 0;
+let activeIpcUnsub: (() => void) | null = null;
+
 function applySnapshot(snapshot: ConnectionStatusSnapshot) {
   return {
     state: snapshot.state,
@@ -50,6 +53,7 @@ function applySnapshot(snapshot: ConnectionStatusSnapshot) {
     rememberedDevice: snapshot.rememberedDevice,
     bleAvailable: snapshot.bleAvailable,
     bleUnavailableReason: snapshot.bleUnavailableReason,
+    ...(snapshot.state === 'disconnected' ? { lastBenchmark: null } : {}),
   };
 }
 
@@ -73,35 +77,55 @@ export const useConnectionStore = create<ConnectionStoreState>((set, get) => ({
     const api = window.canopy;
     if (!api) return () => {};
 
-    if (!get().initialized) {
-      set({ initialized: true });
-      void api.getStatus().then((snapshot) => set(applySnapshot(snapshot)));
+    listenerRefCount += 1;
+    if (listenerRefCount === 1) {
+      if (!get().initialized) {
+        set({ initialized: true });
+        void api.getStatus().then((snapshot) => set(applySnapshot(snapshot)));
+      }
+
+      const unsubStatus = api.onStatusChange((snapshot) => {
+        set(applySnapshot(snapshot));
+      });
+
+      const unsubDevices = api.onDevicesUpdated((devices) => {
+        set({ devices });
+      });
+
+      const unsubLog = api.onLogEntry((entry) => {
+        set((prev) => {
+          const last = prev.logs[prev.logs.length - 1];
+          if (
+            last &&
+            last.timestamp === entry.timestamp &&
+            last.direction === entry.direction &&
+            last.text === entry.text
+          ) {
+            return prev;
+          }
+          const next = [...prev.logs, entry];
+          return { logs: next.length > MAX_LOG_ENTRIES ? next.slice(-MAX_LOG_ENTRIES) : next };
+        });
+      });
+
+      const unsubError = api.onError((err) => {
+        set({ lastError: err });
+      });
+
+      activeIpcUnsub = () => {
+        unsubStatus();
+        unsubDevices();
+        unsubLog();
+        unsubError();
+      };
     }
 
-    const unsubStatus = api.onStatusChange((snapshot) => {
-      set(applySnapshot(snapshot));
-    });
-
-    const unsubDevices = api.onDevicesUpdated((devices) => {
-      set({ devices });
-    });
-
-    const unsubLog = api.onLogEntry((entry) => {
-      set((prev) => {
-        const next = [...prev.logs, entry];
-        return { logs: next.length > MAX_LOG_ENTRIES ? next.slice(-MAX_LOG_ENTRIES) : next };
-      });
-    });
-
-    const unsubError = api.onError((err) => {
-      set({ lastError: err });
-    });
-
     return () => {
-      unsubStatus();
-      unsubDevices();
-      unsubLog();
-      unsubError();
+      listenerRefCount = Math.max(0, listenerRefCount - 1);
+      if (listenerRefCount === 0 && activeIpcUnsub) {
+        activeIpcUnsub();
+        activeIpcUnsub = null;
+      }
     };
   },
 

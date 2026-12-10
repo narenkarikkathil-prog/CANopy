@@ -1677,7 +1677,15 @@ input::placeholder, textarea::placeholder {
 }
 
 .command-table tr:hover td {
-  background-color: rgba(240, 236, 230, 0.4);
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+[data-theme='light'] .command-table tr:hover td {
+  background-color: rgba(28, 25, 23, 0.04);
+}
+
+.command-table tr.row-confirm-delete td {
+  background-color: var(--error-soft);
 }
 
 .cell-formula code {

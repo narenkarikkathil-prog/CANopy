@@ -2,14 +2,13 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type {
   ATLogEntry,
   AlertRule,
-  CanFrame,
   CanopyBridgeAPI,
   ConnectRequest,
   ConnectionStatusSnapshot,
-  DbcDatabase,
   DiscoveredDevice,
   LoggerConfig,
   LoggerStatus,
+  RecentLogEntry,
   SignalDefinition,
   StreamConfig,
   TelemetryBatch,
@@ -32,9 +31,6 @@ const CH = {
   STOP_POLLING: 'canopy:stop-polling',
   SET_POLLING_RATE: 'canopy:set-polling-rate',
   SET_ALERT_RULES: 'canopy:set-alert-rules',
-  START_CAN_MONITOR: 'canopy:start-can-monitor',
-  STOP_CAN_MONITOR: 'canopy:stop-can-monitor',
-  SET_DBC: 'canopy:set-dbc',
   RUN_DIAGNOSTICS: 'canopy:run-diagnostics',
   CLEAR_DTCS: 'canopy:clear-dtcs',
   READ_UDS_DID: 'canopy:read-uds-did',
@@ -43,8 +39,12 @@ const CH = {
   ADD_LOG_MARKER: 'canopy:add-log-marker',
   LOGGER_STATUS: 'canopy:logger-status',
   OPEN_LOGS_FOLDER: 'canopy:open-logs-folder',
+  LIST_LOGS: 'canopy:list-logs',
+  READ_LOG: 'canopy:read-log',
   SET_STREAM_CONFIG: 'canopy:set-stream-config',
   GET_STREAM_CONFIG: 'canopy:get-stream-config',
+  GET_STREAM_METRICS: 'canopy:get-stream-metrics',
+  SEND_TEST_PACKET: 'canopy:send-test-packet',
   OPEN_POPOUT: 'canopy:open-popout',
   LIST_EXTENSIONS: 'canopy:list-extensions',
   OPEN_EXTENSIONS_FOLDER: 'canopy:open-extensions-folder',
@@ -53,7 +53,6 @@ const CH = {
   EVENT_LOG: 'canopy:log',
   EVENT_ERROR: 'canopy:error',
   EVENT_TELEMETRY_BATCH: 'canopy:telemetry-batch',
-  EVENT_CAN_FRAMES: 'canopy:can-frames',
   EVENT_LOGGER_STATUS: 'canopy:logger-status',
 } as const;
 
@@ -81,11 +80,6 @@ const api: CanopyBridgeAPI = {
   setPollingRate: (rateHz: number) => ipcRenderer.invoke(CH.SET_POLLING_RATE, rateHz),
   setAlertRules: (rules: AlertRule[]) => ipcRenderer.invoke(CH.SET_ALERT_RULES, rules),
 
-  startCanMonitor: (filterId?: string) =>
-    ipcRenderer.invoke(CH.START_CAN_MONITOR, filterId),
-  stopCanMonitor: () => ipcRenderer.invoke(CH.STOP_CAN_MONITOR),
-  setDbcDatabase: (db: DbcDatabase | null) => ipcRenderer.invoke(CH.SET_DBC, db),
-
   runDiagnostics: () => ipcRenderer.invoke(CH.RUN_DIAGNOSTICS),
   clearDtcs: (confirmToken: string) => ipcRenderer.invoke(CH.CLEAR_DTCS, confirmToken),
   readUdsDid: (header: string, didHex: string) =>
@@ -97,10 +91,14 @@ const api: CanopyBridgeAPI = {
   addLogMarker: (label: string) => ipcRenderer.invoke(CH.ADD_LOG_MARKER, label),
   getLoggerStatus: () => ipcRenderer.invoke(CH.LOGGER_STATUS),
   openLogsFolder: () => ipcRenderer.invoke(CH.OPEN_LOGS_FOLDER),
+  listRecentLogs: (): Promise<RecentLogEntry[]> => ipcRenderer.invoke(CH.LIST_LOGS),
+  readLogFile: (fileName: string): Promise<string> => ipcRenderer.invoke(CH.READ_LOG, fileName),
 
   setStreamConfig: (config: StreamConfig) =>
     ipcRenderer.invoke(CH.SET_STREAM_CONFIG, config),
   getStreamConfig: () => ipcRenderer.invoke(CH.GET_STREAM_CONFIG),
+  getStreamMetrics: () => ipcRenderer.invoke(CH.GET_STREAM_METRICS),
+  sendTestPacket: () => ipcRenderer.invoke(CH.SEND_TEST_PACKET),
 
   openPopoutWindow: (layoutId?: string) => ipcRenderer.invoke(CH.OPEN_POPOUT, layoutId),
   listExtensions: () => ipcRenderer.invoke(CH.LIST_EXTENSIONS),
@@ -115,7 +113,6 @@ const api: CanopyBridgeAPI = {
   onError: (cb: (err: TransportError) => void) => subscribe(CH.EVENT_ERROR, cb),
   onTelemetryBatch: (cb: (batch: TelemetryBatch) => void) =>
     subscribe(CH.EVENT_TELEMETRY_BATCH, cb),
-  onCanFrames: (cb: (frames: CanFrame[]) => void) => subscribe(CH.EVENT_CAN_FRAMES, cb),
   onLoggerStatus: (cb: (status: LoggerStatus) => void) =>
     subscribe(CH.EVENT_LOGGER_STATUS, cb),
 };

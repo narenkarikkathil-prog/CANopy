@@ -1,10 +1,12 @@
 import React, { useState, useMemo } from 'react';
+import { evaluateFormula } from '../../../shared/obdDecoder';
 import { useVehicle } from '../../context/VehicleContext';
 import { testFormulaSyntax } from '../../services/formulaParser';
 import {
   IconPlus,
   IconCheck,
   IconAlertTriangle,
+  IconPencil,
   IconTrash,
   IconTerminal,
   IconCar,
@@ -13,6 +15,7 @@ import {
 export const CustomCommandBuilder: React.FC = () => {
   const {
     addCustomCommand,
+    updateCustomCommand,
     deleteCommand,
     deleteAllCustomCommands,
     availableCommands,
@@ -31,6 +34,8 @@ export const CustomCommandBuilder: React.FC = () => {
 
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editingCommandId, setEditingCommandId] = useState<string | null>(null);
+  const [sampleHex, setSampleHex] = useState('1A F8');
 
   // Extract custom commands for active vehicle
   const customCommands = useMemo(() => {
@@ -39,6 +44,45 @@ export const CustomCommandBuilder: React.FC = () => {
 
   // Live Formula Test
   const syntaxCheck = formula.trim() ? testFormulaSyntax(formula) : null;
+  const decodedPreview = useMemo(() => {
+    if (!formula.trim() || (syntaxCheck && !syntaxCheck.success)) return null;
+    const bytes = sampleHex
+      .trim()
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map((h) => parseInt(h, 16))
+      .filter((n) => Number.isFinite(n) && n >= 0 && n <= 255);
+    if (bytes.length === 0) return null;
+    try {
+      return evaluateFormula(formula, bytes);
+    } catch {
+      return null;
+    }
+  }, [formula, sampleHex, syntaxCheck]);
+
+  const resetForm = () => {
+    setCommandName('');
+    setHeader('7E0');
+    setModePid('');
+    setFormula('');
+    setUnits('');
+    setMinVal(0);
+    setMaxVal(100);
+    setEditingCommandId(null);
+  };
+
+  const handleStartEdit = (cmd: (typeof customCommands)[number]) => {
+    setEditingCommandId(cmd.id);
+    setCommandName(cmd.commandName);
+    setHeader(cmd.header);
+    setModePid(cmd.modePid);
+    setFormula(cmd.formula);
+    setUnits(cmd.units);
+    setMinVal(cmd.minVal);
+    setMaxVal(cmd.maxVal);
+    setConfirmDeleteId(null);
+    setFeedbackMsg(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,26 +91,26 @@ export const CustomCommandBuilder: React.FC = () => {
       return;
     }
 
-    try {
-      await addCustomCommand({
-        vehicleName: activeVehicleName,
-        commandName: commandName.trim(),
-        header: header.trim().toUpperCase(),
-        modePid: modePid.trim().toUpperCase(),
-        formula: formula.trim(),
-        units: units.trim(),
-        minVal,
-        maxVal,
-      });
+    const payload = {
+      vehicleName: activeVehicleName,
+      commandName: commandName.trim(),
+      header: header.trim().toUpperCase(),
+      modePid: modePid.trim().toUpperCase(),
+      formula: formula.trim(),
+      units: units.trim(),
+      minVal,
+      maxVal,
+    };
 
-      setFeedbackMsg(`Command "${commandName}" saved and added to your custom list!`);
-      // Reset form
-      setCommandName('');
-      setModePid('');
-      setFormula('');
-      setUnits('');
-      setMinVal(0);
-      setMaxVal(100);
+    try {
+      if (editingCommandId) {
+        await updateCustomCommand(editingCommandId, payload);
+        setFeedbackMsg(`Updated custom command "${payload.commandName}".`);
+      } else {
+        await addCustomCommand(payload);
+        setFeedbackMsg(`Command "${payload.commandName}" saved and added to your custom list!`);
+      }
+      resetForm();
 
       setTimeout(() => setFeedbackMsg(null), 4000);
     } catch (err: any) {
@@ -78,6 +122,7 @@ export const CustomCommandBuilder: React.FC = () => {
     try {
       await deleteCommand(commandId);
       setConfirmDeleteId(null);
+      if (editingCommandId === commandId) resetForm();
       setFeedbackMsg(`Deleted custom command "${cmdName}".`);
       setTimeout(() => setFeedbackMsg(null), 4000);
     } catch (err: any) {
@@ -196,9 +241,7 @@ export const CustomCommandBuilder: React.FC = () => {
                   {syntaxCheck.success ? (
                     <>
                       <IconCheck size={14} />
-                      <span>
-                        Syntax Valid (Test output with A=26, B=248: <strong>{syntaxCheck.result}</strong>)
-                      </span>
+                      <span>Syntax valid</span>
                     </>
                   ) : (
                     <>
@@ -208,6 +251,37 @@ export const CustomCommandBuilder: React.FC = () => {
                   )}
                 </div>
               )}
+
+              {/* Interactive Sample-Bytes Formula Tester */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  marginTop: 8,
+                  padding: '8px 10px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg)',
+                  border: '1px solid var(--border)',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span style={{ fontSize: 12, color: 'var(--muted)' }}>Sample bytes (hex):</span>
+                <input
+                  type="text"
+                  className="styled-input mono"
+                  style={{ width: 150, minHeight: 28, height: 28 }}
+                  value={sampleHex}
+                  onChange={(e) => setSampleHex(e.target.value)}
+                  placeholder="1A F8"
+                />
+                <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  Decoded:{' '}
+                  <strong className="mono tabular-nums" style={{ color: 'var(--accent)' }}>
+                    {decodedPreview !== null ? `${decodedPreview.toFixed(3)} ${units}` : '—'}
+                  </strong>
+                </span>
+              </div>
             </div>
 
             <div className="form-group col-quarter">
@@ -258,13 +332,22 @@ export const CustomCommandBuilder: React.FC = () => {
                 <span>{feedbackMsg}</span>
               </div>
             )}
+            {editingCommandId && (
+              <button
+                type="button"
+                className="btn-secondary-cream"
+                onClick={resetForm}
+              >
+                Cancel Edit
+              </button>
+            )}
             <button
               type="submit"
               className="btn-primary"
               disabled={syntaxCheck ? !syntaxCheck.success : false}
             >
-              <IconPlus size={18} />
-              <span>Save Custom Command</span>
+              {editingCommandId ? <IconCheck size={18} /> : <IconPlus size={18} />}
+              <span>{editingCommandId ? 'Update Custom Command' : 'Save Custom Command'}</span>
             </button>
           </div>
         </form>
@@ -323,7 +406,7 @@ export const CustomCommandBuilder: React.FC = () => {
                   const isConfirming = confirmDeleteId === cmd.id;
 
                   return (
-                    <tr key={cmd.id} className="row-custom">
+                    <tr key={cmd.id} className={`row-custom ${isConfirming ? 'row-confirm-delete' : ''}`}>
                       <td className="cell-name">
                         <strong>{cmd.commandName}</strong>
                       </td>
@@ -360,16 +443,29 @@ export const CustomCommandBuilder: React.FC = () => {
                             </button>
                           </div>
                         ) : (
-                          <button
-                            type="button"
-                            className="btn-delete-cmd-row"
-                            onClick={() => setConfirmDeleteId(cmd.id)}
-                            title={`Delete ${cmd.commandName}`}
-                            aria-label={`Delete ${cmd.commandName}`}
-                          >
-                            <IconTrash size={14} />
-                            <span>Delete</span>
-                          </button>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <button
+                              type="button"
+                              className="btn-secondary-cream"
+                              style={{ minHeight: 28, padding: '4px 10px', fontSize: 12 }}
+                              onClick={() => handleStartEdit(cmd)}
+                              title={`Edit ${cmd.commandName}`}
+                              aria-label={`Edit ${cmd.commandName}`}
+                            >
+                              <IconPencil size={13} />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-delete-cmd-row"
+                              onClick={() => setConfirmDeleteId(cmd.id)}
+                              title={`Delete ${cmd.commandName}`}
+                              aria-label={`Delete ${cmd.commandName}`}
+                            >
+                              <IconTrash size={14} />
+                              <span>Delete</span>
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>

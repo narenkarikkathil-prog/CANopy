@@ -26,6 +26,7 @@ interface VehicleContextType {
   availableYears: Array<number | 'all'>;
   setActiveVehicleName: (name: string) => Promise<void>;
   addCustomCommand: (command: Omit<OBDCommand, 'id'>) => Promise<OBDCommand>;
+  updateCustomCommand: (commandId: string, updates: Omit<OBDCommand, 'id'>) => Promise<OBDCommand | null>;
   deleteCommand: (commandId: string) => Promise<void>;
   uploadedCsvFiles: UploadedCsvFile[];
   deleteUploadedCsv: (fileId: string) => Promise<void>;
@@ -160,6 +161,35 @@ export const VehicleProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setVehicles(updatedVehicles);
     await saveVehicles(updatedVehicles);
     return fullCmd;
+  };
+
+  const updateCustomCommand = async (
+    commandId: string,
+    updates: Omit<OBDCommand, 'id'>
+  ): Promise<OBDCommand | null> => {
+    let updatedCmd: OBDCommand | null = null;
+    const updatedVehicles = vehicles.map((v) => {
+      if (v.name !== activeVehicleName) return v;
+      return {
+        ...v,
+        commands: v.commands.map((c) => {
+          if (c.id !== commandId) return c;
+          updatedCmd = {
+            ...c,
+            ...updates,
+            id: c.id,
+            isCustom: true,
+            vehicleName: activeVehicleName,
+          };
+          return updatedCmd;
+        }),
+      };
+    });
+
+    if (!updatedCmd) return null;
+    setVehicles(updatedVehicles);
+    await saveVehicles(updatedVehicles);
+    return updatedCmd;
   };
 
   const deleteCommand = async (commandId: string) => {
@@ -336,6 +366,7 @@ export const VehicleProvider: React.FC<{ children: React.ReactNode }> = ({ child
         availableYears,
         setActiveVehicleName,
         addCustomCommand,
+        updateCustomCommand,
         deleteCommand,
         uploadedCsvFiles,
         deleteUploadedCsv,

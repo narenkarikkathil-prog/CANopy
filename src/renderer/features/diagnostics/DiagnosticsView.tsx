@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
 import { IconAlertTriangle, IconCheck, IconSearch, IconShieldLock, IconTrash } from '@tabler/icons-react';
 import type { DiagnosticsSnapshot } from '../../../shared/types';
+import { useVehicle } from '../../context/VehicleContext';
+import { VEHICLE_DEFINITIONS } from '../../data/defaultVehicles';
 import { useConnectionStore } from '../../stores/useConnectionStore';
 
 export const DiagnosticsView: React.FC = () => {
   const isConnected = useConnectionStore((s) => s.state === 'connected');
+  const activeDevice = useConnectionStore((s) => s.device);
+  const { activeVehicle } = useVehicle();
+  const isEv = VEHICLE_DEFINITIONS.find((v) => v.name === activeVehicle.name)?.type === 'ev';
   const [snapshot, setSnapshot] = useState<DiagnosticsSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +30,11 @@ export const DiagnosticsView: React.FC = () => {
     setError(null);
     try {
       const res = await window.canopy.runDiagnostics();
-      setSnapshot(res);
+      const filteredDtcs =
+        isEv && activeDevice?.transport === 'simulator'
+          ? res.dtcs.filter((d) => d.code !== 'P0133')
+          : res.dtcs;
+      setSnapshot({ ...res, dtcs: filteredDtcs });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -104,14 +113,16 @@ export const DiagnosticsView: React.FC = () => {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
             <div className="caps-item">
               <div className="caps-label">VIN (Mode 09 PID 02)</div>
-              <div className="caps-value tabular-nums">{snapshot.vin || 'Unavailable'}</div>
+              <div className="caps-value mono tabular-nums">{snapshot.vin || 'Unavailable'}</div>
             </div>
-            <div className="caps-item">
-              <div className="caps-label">Supported Mode 01 PIDs</div>
-              <div className="caps-value tabular-nums" style={{ fontSize: 12.5 }}>
+            <details className="caps-item" style={{ cursor: 'pointer' }}>
+              <summary className="caps-label" style={{ listStyle: 'none' }}>
+                Supported Mode 01 PIDs ({snapshot.supportedPids.length}) ▸
+              </summary>
+              <div className="caps-value mono tabular-nums" style={{ fontSize: 12, marginTop: 6 }}>
                 {snapshot.supportedPids.length > 0 ? snapshot.supportedPids.join(', ') : 'None reported'}
               </div>
-            </div>
+            </details>
 
             <div className="caps-item" style={{ gridColumn: 'span 2' }}>
               <div className="caps-label">Diagnostic Trouble Codes ({snapshot.dtcs.length})</div>
@@ -143,16 +154,26 @@ export const DiagnosticsView: React.FC = () => {
 
             <div className="caps-item" style={{ gridColumn: 'span 2' }}>
               <div className="caps-label">I/M Readiness Monitors</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                {snapshot.readiness.map((m) => (
-                  <span
-                    key={m.name}
-                    className={`transport-badge ${m.complete ? 'usb' : 'simulator'}`}
-                  >
-                    {m.name}: {m.complete ? 'Ready' : 'Incomplete'}
-                  </span>
-                ))}
-              </div>
+              {isEv ? (
+                <div style={{ marginTop: 8, fontSize: 12.5, color: 'var(--muted)' }}>
+                  Not applicable for EV powertrain ({activeVehicle.name}).
+                </div>
+              ) : snapshot.readiness.length === 0 ? (
+                <div style={{ marginTop: 8, fontSize: 12.5, color: 'var(--muted)' }}>
+                  No readiness monitors reported by this ECU.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                  {snapshot.readiness.map((m) => (
+                    <span
+                      key={m.name}
+                      className={`transport-badge ${m.complete ? 'usb' : 'simulator'}`}
+                    >
+                      {m.name}: {m.complete ? 'Ready' : 'Incomplete'}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -184,8 +205,8 @@ export const DiagnosticsView: React.FC = () => {
             ECU Header
             <input
               type="text"
-              className="styled-input"
-              style={{ width: 120 }}
+              className="styled-input mono"
+              style={{ width: 110 }}
               value={udsHeader}
               onChange={(e) => setUdsHeader(e.target.value)}
               placeholder="7E0"
@@ -195,8 +216,8 @@ export const DiagnosticsView: React.FC = () => {
             DID (Hex)
             <input
               type="text"
-              className="styled-input"
-              style={{ width: 140 }}
+              className="styled-input mono"
+              style={{ width: 120 }}
               value={udsDid}
               onChange={(e) => setUdsDid(e.target.value)}
               placeholder="F190"

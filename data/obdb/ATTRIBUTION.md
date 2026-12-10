@@ -18,4 +18,4 @@ CANopy incorporates vehicle telemetry commands and signal specifications from th
 8. **OBDb/Toyota**: Toyota make-level fallback parameters (engine, hybrid synergy drive, HV battery, TPMS).
 9. **OBDb/SAEJ1979**: Universal SAE J1979 standard Mode 01/02 diagnostic parameter IDs.
 
-Downloaded on: 2026-09-29T22:12:25.856Z
+Downloaded on: 2026-12-10T20:37:29.752Z

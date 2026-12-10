@@ -98,6 +98,7 @@ export interface SignalFormatSpec {
   sign?: boolean;
   add?: number;
   mul?: number;
+  map?: Record<string, string>;
   div?: number;
   min?: number;
   max?: number;
@@ -118,44 +119,6 @@ export interface SignalDefinition {
   description?: string;
   isCustom?: boolean;
   obdbFmt?: SignalFormatSpec;
-}
-
-export interface DbcSignal {
-  name: string;
-  startBit: number;
-  length: number;
-  littleEndian: boolean;
-  signed: boolean;
-  scale: number;
-  offset: number;
-  min: number;
-  max: number;
-  unit: string;
-}
-
-export interface DbcMessage {
-  id: number;
-  idHex: string;
-  name: string;
-  dlc: number;
-  sender: string;
-  signals: DbcSignal[];
-}
-
-export interface DbcDatabase {
-  fileName: string;
-  messages: DbcMessage[];
-}
-
-export interface CanFrame {
-  id: string;
-  dlc: number;
-  data: number[];
-  timestamp: number;
-  count: number;
-  deltaMs: number;
-  changedMask: number;
-  decodedSignals?: Record<string, number>;
 }
 
 export interface DtcEntry {
@@ -228,12 +191,37 @@ export interface LoggerStatus {
   markers: Array<{ timestamp: number; label: string }>;
 }
 
+export type UdpPayloadFormat = 'binary_f64' | 'binary_f32' | 'json';
+
+export interface StreamChannelMeta {
+  id: string;
+  name: string;
+  units: string;
+}
+
 export interface StreamConfig {
   wsEnabled: boolean;
   wsPort: number;
   udpEnabled: boolean;
   udpHost: string;
   udpPort: number;
+  udpFormat: UdpPayloadFormat;
+  udpRateHz: number;
+  httpEnabled: boolean;
+  httpPort: number;
+  vehicleName: string;
+  channelIds: string[];
+  channelMeta?: StreamChannelMeta[];
+}
+
+export interface StreamMetricsSnapshot {
+  packetsPerSec: number;
+  throughputKBps: number;
+  activeClients: number;
+  errors: number;
+  lastPacketAt: number | null;
+  lastPayloadPreview: string;
+  lastBinaryFloats?: number[];
 }
 
 export interface ExtensionManifest {
@@ -264,6 +252,14 @@ export interface LoadedExtension {
   error?: string;
 }
 
+export interface RecentLogEntry {
+  fileName: string;
+  sizeBytes: number;
+  modifiedAt: number;
+  durationSec?: number;
+  signalCount?: number;
+}
+
 export interface CanopyBridgeAPI {
   scanDevices: (transports?: TransportKind[]) => Promise<DiscoveredDevice[]>;
   connect: (req: ConnectRequest) => Promise<AdapterCapabilities>;
@@ -281,11 +277,6 @@ export interface CanopyBridgeAPI {
   setPollingRate: (rateHz: number) => Promise<void>;
   setAlertRules: (rules: AlertRule[]) => Promise<void>;
 
-  // Raw CAN Monitor & DBC
-  startCanMonitor: (filterId?: string) => Promise<void>;
-  stopCanMonitor: () => Promise<void>;
-  setDbcDatabase: (db: DbcDatabase | null) => Promise<void>;
-
   // Diagnostics
   runDiagnostics: () => Promise<DiagnosticsSnapshot>;
   clearDtcs: (confirmToken: string) => Promise<boolean>;
@@ -297,10 +288,14 @@ export interface CanopyBridgeAPI {
   addLogMarker: (label: string) => Promise<LoggerStatus>;
   getLoggerStatus: () => Promise<LoggerStatus>;
   openLogsFolder: () => Promise<void>;
+  listRecentLogs: () => Promise<RecentLogEntry[]>;
+  readLogFile: (fileName: string) => Promise<string>;
 
-  // Live Stream (WebSocket / UDP)
+  // Live Stream (WebSocket / UDP / REST HTTP)
   setStreamConfig: (config: StreamConfig) => Promise<StreamConfig>;
   getStreamConfig: () => Promise<StreamConfig>;
+  getStreamMetrics: () => Promise<StreamMetricsSnapshot>;
+  sendTestPacket: () => Promise<StreamMetricsSnapshot>;
 
   // Multi-monitor pop-out window
   openPopoutWindow: (layoutId?: string) => Promise<void>;
@@ -315,6 +310,5 @@ export interface CanopyBridgeAPI {
   onLogEntry: (cb: (entry: ATLogEntry) => void) => () => void;
   onError: (cb: (err: TransportError) => void) => () => void;
   onTelemetryBatch: (cb: (batch: TelemetryBatch) => void) => () => void;
-  onCanFrames: (cb: (frames: CanFrame[]) => void) => () => void;
   onLoggerStatus: (cb: (status: LoggerStatus) => void) => () => void;
 }

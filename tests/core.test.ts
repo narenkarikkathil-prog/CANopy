@@ -2,7 +2,6 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decodeCanFrameWithDbc, parseDbc } from '../src/shared/dbcParser';
 import {
   parseDtcBytes,
   parseReadinessMonitors,
@@ -45,27 +44,6 @@ describe('OBD Decoder & Safety Allowlist', () => {
     expect(isReadOnlyModePid('2EF190')).toBe(false);
     expect(isReadOnlyModePid('3101')).toBe(false);
     expect(isReadOnlyModePid('14')).toBe(false);
-  });
-});
-
-describe('DBC Parser & Frame Decoder', () => {
-  const sampleDbc = `
-BO_ 513 EngineData: 8 ECM
- SG_ EngineRPM : 0|16@1+ (0.25,0) [0|8000] "rpm" Vector__XXX
- SG_ VehicleSpeed : 16|8@1+ (1,0) [0|255] "km/h" Vector__XXX
-`;
-
-  it('parses DBC messages and decodes raw CAN frames', () => {
-    const db = parseDbc(sampleDbc, 'test.dbc');
-    expect(db.messages).toHaveLength(1);
-    expect(db.messages[0].idHex).toBe('201');
-
-    // RPM = 2000 -> raw = 8000 = 0x1F40 (little-endian: 0x40, 0x1F); Speed = 85 = 0x55
-    const decoded = decodeCanFrameWithDbc(db, '201', [0x40, 0x1f, 0x55, 0, 0, 0, 0, 0]);
-    expect(decoded).toEqual({
-      EngineRPM: 2000,
-      VehicleSpeed: 85,
-    });
   });
 });
 

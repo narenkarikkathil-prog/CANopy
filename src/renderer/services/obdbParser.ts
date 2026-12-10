@@ -234,11 +234,12 @@ export function extractBits(data: number[], bitOffset = 0, bitLength = 8, bytesL
  */
 export function twosComplement(value: number, bits: number): number {
   if (bits <= 0) return value;
-  const signBit = 1 << (bits - 1);
-  if ((value & signBit) !== 0) {
-    return value - (1 << bits);
+  const signBit = 2 ** (bits - 1);
+  const unsigned = value >>> 0;
+  if (unsigned >= signBit) {
+    return unsigned - 2 ** bits;
   }
-  return value;
+  return unsigned;
 }
 
 /**
@@ -308,18 +309,32 @@ export function formatOBDbUnit(unit?: string): string {
       return 'A';
     case 'milliamps':
       return 'mA';
+    case 'ampereHours':
+      return 'Ah';
     case 'percent':
       return '%';
     case 'kilopascal':
       return 'kPa';
     case 'bars':
       return 'bar';
+    case 'psi':
+      return 'psi';
     case 'kilowattHours':
       return 'kWh';
     case 'kilowatts':
       return 'kW';
+    case 'watts':
+      return 'W';
     case 'gramsPerSecond':
       return 'g/s';
+    case 'gramsPerLiter':
+      return 'g/L';
+    case 'kilogramsPerHour':
+      return 'kg/h';
+    case 'litersPerHour':
+      return 'L/h';
+    case 'milligramsPerStroke':
+      return 'mg/stroke';
     case 'liters':
       return 'L';
     case 'gallons':
@@ -328,11 +343,44 @@ export function formatOBDbUnit(unit?: string): string {
       return 'km';
     case 'miles':
       return 'mi';
+    case 'meters':
+      return 'm';
+    case 'millimeters':
+      return 'mm';
+    case 'degrees':
+      return 'deg';
+    case 'newtonMeters':
+      return 'Nm';
+    case 'seconds':
+      return 's';
+    case 'milliseconds':
+      return 'ms';
+    case 'minutes':
+      return 'min';
+    case 'hours':
+      return 'h';
+    case 'hertz':
+      return 'Hz';
+    case 'ohms':
+      return 'Ω';
+    case 'kiloohms':
+      return 'kΩ';
+    case 'megaohms':
+      return 'MΩ';
+    case 'milliohms':
+      return 'mΩ';
+    case 'metersPerSecondSquared':
+      return 'm/s²';
+    case 'gravity':
+      return 'g';
     case 'yesno':
     case 'noyes':
     case 'offon':
     case 'onoff':
     case 'boolean':
+    case 'scalar':
+    case 'hex':
+    case 'unknown':
       return '';
     default:
       return unit;
@@ -353,7 +401,8 @@ export function generateFormulaString(fmt: OBDbSignalFmt): string {
 
   // Single-byte aligned
   if (len === 8 && bix % 8 === 0) {
-    const varName = String.fromCharCode(65 + byteOffset);
+    const rawVar = String.fromCharCode(65 + byteOffset);
+    const varName = fmt.sign ? `signed(${rawVar})` : rawVar;
     if (mul === 1 && div === 1) {
       if (add === 0) return varName;
       return add > 0 ? `${varName}+${add}` : `${varName}${add}`;
@@ -385,6 +434,47 @@ export function generateFormulaString(fmt: OBDbSignalFmt): string {
   // General fallback
   const startVar = String.fromCharCode(65 + byteOffset);
   return `decode(${startVar}, bix:${bix}, len:${len}, mul:${mul}, div:${div}, add:${add})`;
+}
+
+/**
+ * Computes accurate min/max range from explicit fmt bounds or bit-width/scaling.
+ */
+export function computeSignalRange(fmt: OBDbSignalFmt): { minVal: number; maxVal: number } {
+  if (fmt.min !== undefined && fmt.max !== undefined) {
+    return { minVal: fmt.min, maxVal: fmt.max };
+  }
+
+  if (fmt.map && fmt.min === undefined && fmt.max === undefined) {
+    const keys = Object.keys(fmt.map)
+      .map((k) => Number(k))
+      .filter((n) => Number.isFinite(n));
+    if (keys.length > 0) {
+      return { minVal: Math.min(...keys), maxVal: Math.max(...keys) };
+    }
+  }
+
+  const len = fmt.len;
+  const mul = fmt.mul ?? 1;
+  const div = fmt.div ?? 1;
+  const add = fmt.add ?? 0;
+
+  if (len > 0 && len <= 32) {
+    const rawMin = fmt.sign ? -(2 ** (len - 1)) : 0;
+    const rawMax = fmt.sign ? 2 ** (len - 1) - 1 : 2 ** len - 1;
+    const v1 = (rawMin * mul) / (div === 0 ? 1 : div) + add;
+    const v2 = (rawMax * mul) / (div === 0 ? 1 : div) + add;
+    const calcMin = Math.min(v1, v2);
+    const calcMax = Math.max(v1, v2);
+    return {
+      minVal: fmt.min ?? calcMin,
+      maxVal: fmt.max ?? calcMax,
+    };
+  }
+
+  return {
+    minVal: fmt.min ?? 0,
+    maxVal: fmt.max ?? 100,
+  };
 }
 
 /**
@@ -458,6 +548,7 @@ export function convertOBDbCommandToAppCommands(
     const cleanUnit = formatOBDbUnit(sig.fmt.unit);
     const formulaStr = generateFormulaString(sig.fmt);
     const category = sig.path ? sig.path.split('.')[0] : 'General';
+    const { minVal, maxVal } = computeSignalRange(sig.fmt);
 
     return {
       id: `${vehicleName.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${sig.id}`,
@@ -467,8 +558,8 @@ export function convertOBDbCommandToAppCommands(
       modePid,
       formula: formulaStr,
       units: cleanUnit,
-      minVal: sig.fmt.min ?? 0,
-      maxVal: sig.fmt.max ?? 100,
+      minVal,
+      maxVal,
       isCustom: false,
       category,
       description: sig.description,

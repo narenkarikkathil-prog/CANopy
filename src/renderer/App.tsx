@@ -1,7 +1,10 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { VehicleProvider } from './context/VehicleContext';
+import { VehicleProvider, useVehicle } from './context/VehicleContext';
+import { VEHICLE_DEFINITIONS } from './data/defaultVehicles';
 import { AppNav, type NavTab } from './features/layout/AppNav';
+import { AtConsoleDrawer } from './features/layout/AtConsoleDrawer';
 import { CommandPalette } from './features/layout/CommandPalette';
+import { ShortcutsModal } from './features/layout/ShortcutsModal';
 import { ToastHost } from './features/layout/ToastHost';
 import { TopHeader } from './features/layout/TopHeader';
 import { DesktopDashboardView } from './features/dashboard/DesktopDashboardView';
@@ -13,11 +16,11 @@ import { useWorkspaceStore } from './stores/useWorkspaceStore';
 const CommandsView = lazy(() =>
   import('./features/signals/CommandsView').then((m) => ({ default: m.CommandsView }))
 );
+const ApiStreamView = lazy(() =>
+  import('./features/stream/ApiStreamView').then((m) => ({ default: m.ApiStreamView }))
+);
 const ConnectionView = lazy(() =>
   import('./features/connection/ConnectionView').then((m) => ({ default: m.ConnectionView }))
-);
-const CanMonitorView = lazy(() =>
-  import('./features/can-monitor/CanMonitorView').then((m) => ({ default: m.CanMonitorView }))
 );
 const DiagnosticsView = lazy(() =>
   import('./features/diagnostics/DiagnosticsView').then((m) => ({ default: m.DiagnosticsView }))
@@ -36,7 +39,17 @@ export const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const initConnection = useConnectionStore((s) => s.initListeners);
   const initTelemetry = useTelemetryStore((s) => s.initTelemetryListeners);
-  const { theme, isFullscreenDash } = useWorkspaceStore();
+  const { theme, density, isFullscreenDash, syncLayoutForVehicle, clearToasts } = useWorkspaceStore();
+  const { activeVehicle, availableCommands } = useVehicle();
+
+  useEffect(() => {
+    clearToasts();
+  }, [activeTab, clearToasts]);
+
+  useEffect(() => {
+    const vehicleType = VEHICLE_DEFINITIONS.find((v) => v.name === activeVehicle.name)?.type;
+    syncLayoutForVehicle(activeVehicle.name, vehicleType, availableCommands);
+  }, [activeVehicle.name, availableCommands, syncLayoutForVehicle]);
 
   const isPopout =
     typeof window !== 'undefined' &&
@@ -59,12 +72,12 @@ export const AppContent: React.FC = () => {
           ? 'dark'
           : 'light'
         : theme;
-    if (resolved === 'light') {
-      document.documentElement.removeAttribute('data-theme');
-    } else {
-      document.documentElement.setAttribute('data-theme', resolved);
-    }
+    document.documentElement.setAttribute('data-theme', resolved);
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-density', density);
+  }, [density]);
 
   if (isPopout) {
     return (
@@ -88,18 +101,24 @@ export const AppContent: React.FC = () => {
         <main className="canopy-content-container">
           <Suspense fallback={<div className="connection-card" style={{ padding: 24 }}>Loading view…</div>}>
             {activeTab === 'dashboard' && <DesktopDashboardView />}
+            {activeTab === 'stream' && <ApiStreamView />}
             {activeTab === 'commands' && <CommandsView />}
             {activeTab === 'ble' && <ConnectionView onNavigateToHelp={() => setActiveTab('help')} />}
-            {activeTab === 'monitor' && <CanMonitorView />}
             {activeTab === 'diagnostics' && <DiagnosticsView />}
             {activeTab === 'replay' && <ReplayView />}
-            {activeTab === 'settings' && <SettingsView />}
-            {activeTab === 'help' && <HelpView />}
+            {activeTab === 'settings' && (
+              <SettingsView onNavigateToStream={() => setActiveTab('stream')} />
+            )}
+            {activeTab === 'help' && (
+              <HelpView onNavigateToStream={() => setActiveTab('stream')} />
+            )}
           </Suspense>
         </main>
       </div>
 
+      <AtConsoleDrawer />
       <CommandPalette onNavigate={(tab) => setActiveTab(tab as NavTab)} />
+      <ShortcutsModal />
       <ToastHost />
     </div>
   );

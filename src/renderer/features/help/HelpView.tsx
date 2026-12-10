@@ -1,12 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  IconBluetooth,
-  IconCpu,
-  IconDownload,
-  IconHelp,
-  IconShieldCheck,
-  IconUsb,
-} from '@tabler/icons-react';
+  ArrowRight,
+  Bluetooth,
+  Cpu,
+  Download,
+  HelpCircle,
+  Radio,
+  Search,
+  ShieldCheck,
+  Usb,
+} from 'lucide-react';
+
+interface HelpViewProps {
+  onNavigateToStream?: () => void;
+}
 
 function downloadCSV(csvContent: string, filename: string): void {
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -20,7 +27,11 @@ function downloadCSV(csvContent: string, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-export const HelpView: React.FC = () => {
+export const HelpView: React.FC<HelpViewProps> = ({ onNavigateToStream }) => {
+  const [search, setSearch] = useState('');
+  const q = search.trim().toLowerCase();
+  const matches = (text: string) => !q || text.toLowerCase().includes(q);
+
   const handleDownloadTemplate = () => {
     const csvContent = [
       'VEHICLE_NAME,COMMAND_NAME,HEADER,MODE_PID,FORMULA,UNITS,MIN_VAL,MAX_VAL',
@@ -32,12 +43,14 @@ export const HelpView: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* Overview */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Overview + Search */}
       <section className="connection-card">
-        <div className="connection-card-header" style={{ marginBottom: 8 }}>
+        <div className="connection-card-header" style={{ marginBottom: 12 }}>
           <div>
-            <h2 className="connection-title">CANopy for Windows 10/11 — Help &amp; Guide</h2>
+            <h2 className="connection-title" style={{ fontSize: 16 }}>
+              CANopy Help &amp; Reference
+            </h2>
             <p className="connection-subtitle">
               Native desktop OBD-II &amp; CAN telemetry over Bluetooth LE, Bluetooth Classic SPP, and USB Serial
             </p>
@@ -48,154 +61,146 @@ export const HelpView: React.FC = () => {
               className="btn-secondary-cream"
               onClick={() => void window.canopy?.reportProblem()}
             >
-              Report a Problem
+              Report a problem
             </button>
-            <button type="button" className="btn-primary-tan" onClick={handleDownloadTemplate}>
-              <IconDownload size={15} /> Download CSV Template
+            <button type="button" className="btn-primary-cream" onClick={handleDownloadTemplate}>
+              <Download size={14} strokeWidth={1.5} /> Download CSV Template
             </button>
           </div>
         </div>
-        <p style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.6 }}>
-          All hardware I/O runs natively in the CANopy Windows desktop process. Your vehicle data,
-          logs, custom commands, and profiles stay 100% local on your PC with zero telemetry or
-          cloud accounts.
-        </p>
-      </section>
 
-      {/* Supported Transports on Windows */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
-        <section className="connection-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <IconBluetooth size={18} />
-            <h3 className="connection-title" style={{ fontSize: 17 }}>
-              Bluetooth Classic (SPP)
-            </h3>
-          </div>
-          <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.55 }}>
-            Best for <strong>OBDLink MX+</strong> and <strong>OBDLink LX</strong>. Pair the
-            adapter in <strong>Windows Settings → Bluetooth &amp; devices</strong> first. Windows
-            creates two virtual COM ports — select the <strong>Outgoing</strong> port in CANopy.
-          </p>
-        </section>
-
-        <section className="connection-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <IconBluetooth size={18} />
-            <h3 className="connection-title" style={{ fontSize: 17 }}>
-              Bluetooth Low Energy (BLE)
-            </h3>
-          </div>
-          <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.55 }}>
-            Best for <strong>OBDLink CX</strong>, <strong>Veepeak BLE+</strong>,{' '}
-            <strong>vLinker MC+</strong>, and <strong>Vgate iCar Pro</strong>. Uses Windows WinRT
-            BLE directly — no manual Windows Settings pairing required.
-          </p>
-        </section>
-
-        <section className="connection-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <IconUsb size={18} />
-            <h3 className="connection-title" style={{ fontSize: 17 }}>
-              USB Serial Cables
-            </h3>
-          </div>
-          <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.55 }}>
-            Best for <strong>OBDLink EX</strong>, <strong>OBDLink SX</strong>, and FTDI/CH340/CP2102
-            cables. CANopy auto-detects baud rates (115200–1M+) and switches STN chips to 1 Mbps via{' '}
-            <code>STBR</code>.
-          </p>
-        </section>
-      </div>
-
-      {/* Adapter Compatibility Table */}
-      <section className="connection-card">
-        <div className="connection-card-header" style={{ marginBottom: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <IconCpu size={18} />
-            <h3 className="connection-title" style={{ fontSize: 18 }}>
-              Recommended Adapters &amp; Compatibility
-            </h3>
-          </div>
+        <div style={{ position: 'relative', maxWidth: 420 }}>
+          <Search
+            size={14}
+            strokeWidth={1.5}
+            style={{
+              position: 'absolute',
+              left: 10,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--muted)',
+              pointerEvents: 'none',
+            }}
+          />
+          <input
+            type="text"
+            className="styled-input"
+            style={{ width: '100%', paddingLeft: 32 }}
+            placeholder="Search help topics (Bluetooth, UDP, Wi-Fi, Simulink, CSV, UDS, shortcuts)…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
-        <table style={{ width: '100%', fontSize: 13, borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ textAlign: 'left', color: 'var(--muted)', borderBottom: '1px solid var(--track)' }}>
-              <th style={{ padding: '8px 6px' }}>Adapter</th>
-              <th>Chipset</th>
-              <th>Windows Transport</th>
-              <th>Typical Rate</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style={{ borderBottom: '1px solid var(--track)' }}>
-              <td style={{ padding: '8px 6px', fontWeight: 600 }}>OBDLink MX+</td>
-              <td>STN2255</td>
-              <td>Classic SPP (COM) or BLE</td>
-              <td>20–35 Hz</td>
-            </tr>
-            <tr style={{ borderBottom: '1px solid var(--track)' }}>
-              <td style={{ padding: '8px 6px', fontWeight: 600 }}>OBDLink EX / SX</td>
-              <td>STN2230 / STN1130</td>
-              <td>USB Serial (1 Mbps STBR)</td>
-              <td>30–60 Hz</td>
-            </tr>
-            <tr style={{ borderBottom: '1px solid var(--track)' }}>
-              <td style={{ padding: '8px 6px', fontWeight: 600 }}>OBDLink CX / vLinker MC+</td>
-              <td>STN2255 / MIC3322</td>
-              <td>BLE (WinRT)</td>
-              <td>15–25 Hz</td>
-            </tr>
-            <tr>
-              <td style={{ padding: '8px 6px', fontWeight: 600 }}>Veepeak BLE+ / Vgate iCar Pro</td>
-              <td>ELM327 Compatible</td>
-              <td>BLE (WinRT)</td>
-              <td>8–12 Hz</td>
-            </tr>
-          </tbody>
-        </table>
       </section>
 
-      {/* Troubleshooting & Safety */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
+      {/* Developer Quickstart */}
+      {matches('python matlab simulink udp json binary wifi lan firewall websocket rest api stream developer') && (
         <section className="connection-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <IconHelp size={18} />
-            <h3 className="connection-title" style={{ fontSize: 18 }}>
-              Windows Troubleshooting
-            </h3>
+          <div className="connection-card-header" style={{ marginBottom: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Radio size={17} strokeWidth={1.5} style={{ color: 'var(--accent)' }} />
+              <h3 className="connection-title" style={{ fontSize: 15 }}>
+                Python &amp; MATLAB/Simulink Real-Time Streaming
+              </h3>
+            </div>
+            {onNavigateToStream && (
+              <button type="button" className="btn-secondary-cream" onClick={onNavigateToStream}>
+                Open Developer <ArrowRight size={14} strokeWidth={1.5} />
+              </button>
+            )}
           </div>
-          <ul style={{ paddingLeft: 18, fontSize: 13, color: 'var(--text)', lineHeight: 1.65 }}>
-            <li>
-              <strong>COM Port Busy / Access Denied:</strong> Close FORScan, OBDwiz, or terminal
-              apps holding the COM port.
-            </li>
-            <li>
-              <strong>Bluetooth Classic Timeout:</strong> Windows creates two COM ports when pairing
-              MX+. Pick the <strong>Outgoing</strong> port in Connection.
-            </li>
-            <li>
-              <strong>BLE Not Finding Adapter:</strong> Ensure your phone&apos;s OBD app isn&apos;t
-              currently connected to the dongle.
-            </li>
-          </ul>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14, fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.55 }}>
+            <div>
+              <strong style={{ color: 'var(--text)' }}>UDP Binary vs. UDP JSON</strong>
+              <p style={{ marginTop: 4 }}>
+                UDP defaults to <code>Binary (float64 LE)</code>. If your Python script uses <code>json.loads(data.decode(&quot;utf-8&quot;))</code> and fails with <code>UnicodeDecodeError</code> (e.g. byte <code>0x8b</code>), switch <strong>UDP Format</strong> to <strong>JSON</strong> in <strong>Developer</strong>, or use the <strong>Python (UDP Binary)</strong> snippet with <code>struct.unpack</code>. For Simulink, use <code>UDP Receive</code> + <code>Byte Unpack</code>.
+              </p>
+            </div>
+            <div>
+              <strong style={{ color: 'var(--text)' }}>UDP over Wi-Fi (LAN)</strong>
+              <p style={{ marginTop: 4 }}>
+                Set <strong>UDP Host</strong> to the receiving device&rsquo;s unicast Wi-Fi IP (e.g. <code>192.168.1.42</code>—not a broadcast address like <code>255.255.255.255</code>). On the receiver, bind to <code>0.0.0.0</code> on the same port (e.g. <code>5000</code>) and allow inbound UDP through the firewall. Requires the Electron desktop app.
+              </p>
+            </div>
+            <div>
+              <strong style={{ color: 'var(--text)' }}>WebSocket &amp; REST API (Python)</strong>
+              <p style={{ marginTop: 4 }}>
+                Connect to <code>ws://127.0.0.1:8765</code> for push JSON frames, or poll <code>GET http://127.0.0.1:8080/api/v1/latest</code>.
+              </p>
+            </div>
+          </div>
         </section>
+      )}
 
-        <section className="connection-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <IconShieldCheck size={18} />
-            <h3 className="connection-title" style={{ fontSize: 18 }}>
-              Read-Only ECU Safety
-            </h3>
-          </div>
-          <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6 }}>
-            CANopy enforces a read-only service allowlist (<code>01</code>, <code>02</code>,{' '}
-            <code>09</code>, <code>19</code>, <code>21</code>, <code>22</code>). ECU-writing and
-            actuator services (<code>0x2E</code>, <code>0x2F</code>, <code>0x31</code>,{' '}
-            <code>0x11</code>) are blocked, and clearing DTCs (Mode <code>04</code>) requires typing{' '}
-            <code>CLEAR</code> in a confirmation dialog.
-          </p>
-        </section>
-      </div>
+      {/* Transports */}
+      {matches('bluetooth classic spp ble usb serial obdlink veepeak vlinker') && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+          <section className="connection-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <Bluetooth size={17} strokeWidth={1.5} />
+              <h3 className="connection-title" style={{ fontSize: 15 }}>Bluetooth Classic (SPP)</h3>
+            </div>
+            <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.55 }}>
+              Best for <strong>OBDLink MX+</strong> and <strong>OBDLink LX</strong>. Pair in Windows Settings first and select the <strong>Outgoing</strong> COM port.
+            </p>
+          </section>
+
+          <section className="connection-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <Bluetooth size={17} strokeWidth={1.5} />
+              <h3 className="connection-title" style={{ fontSize: 15 }}>Bluetooth Low Energy (BLE)</h3>
+            </div>
+            <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.55 }}>
+              Best for <strong>OBDLink CX</strong>, <strong>Veepeak BLE+</strong>, and <strong>vLinker MC+</strong>. Connects directly without manual OS pairing.
+            </p>
+          </section>
+
+          <section className="connection-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <Usb size={17} strokeWidth={1.5} />
+              <h3 className="connection-title" style={{ fontSize: 15 }}>USB Serial Cables</h3>
+            </div>
+            <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.55 }}>
+              Best for <strong>OBDLink EX</strong>, <strong>OBDLink SX</strong>, and FTDI/CH340/CP2102 cables. Auto-detects baud rates and switches STN chips to 1 Mbps.
+            </p>
+          </section>
+        </div>
+      )}
+
+      {/* Keyboard Shortcuts & Safety */}
+      {matches('shortcuts ctrl+k ctrl+j f11 safety read-only uds diagnostics dtc csv') && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+          <section className="connection-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <Cpu size={17} strokeWidth={1.5} />
+              <h3 className="connection-title" style={{ fontSize: 15 }}>Keyboard Shortcuts</h3>
+            </div>
+            <ul style={{ fontSize: 12.5, color: 'var(--muted)', paddingLeft: 18, lineHeight: 1.8 }}>
+              <li><code>Ctrl+K</code> — Open Command Palette (jump, add signals, switch layouts)</li>
+              <li><code>Ctrl+J</code> — Toggle global AT / STN Console drawer</li>
+              <li><code>F11</code> — Toggle Fullscreen Dashboard</li>
+            </ul>
+          </section>
+
+          <section className="connection-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <ShieldCheck size={17} strokeWidth={1.5} />
+              <h3 className="connection-title" style={{ fontSize: 15 }}>Read-Only Safety Guardrails</h3>
+            </div>
+            <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.55 }}>
+              CANopy enforces a strict read-only OBD-II/UDS allowlist (Modes <code>01</code>, <code>03</code>, <code>07</code>, <code>09</code>, <code>0A</code>, <code>22</code>). ECU-writing services remain blocked; clearing DTCs requires explicit confirmation.
+            </p>
+          </section>
+        </div>
+      )}
+
+      {!matches('python matlab simulink udp json binary wifi lan firewall websocket rest api stream developer bluetooth classic spp ble usb serial obdlink veepeak vlinker shortcuts ctrl+k ctrl+j f11 safety read-only uds diagnostics dtc csv') && (
+        <div className="empty-state-box">
+          <HelpCircle size={22} strokeWidth={1.5} />
+          <h3>No matching help topics</h3>
+          <p style={{ fontSize: 12.5 }}>Try searching for Bluetooth, Simulink, CSV, UDS, or shortcuts.</p>
+        </div>
+      )}
     </div>
   );
 };

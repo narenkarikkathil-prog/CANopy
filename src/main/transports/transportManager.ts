@@ -67,6 +67,12 @@ export class TransportManager extends EventEmitter {
     }
 
     try {
+      if (transports.includes('ble')) {
+        const bleStatus = await checkBleAvailability();
+        this.bleAvailable = bleStatus.available;
+        this.bleUnavailableReason = bleStatus.reason;
+      }
+
       const includeSerial = transports.includes('classic') || transports.includes('usb');
       const [serialList, bleList] = await Promise.all([
         includeSerial ? listSerialDevices().catch(() => []) : Promise.resolve([]),

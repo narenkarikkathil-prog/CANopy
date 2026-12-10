@@ -226,9 +226,75 @@ export class SimulatorTransport extends BaseTransport {
       ]);
     }
     if (cmd.startsWith('22')) {
+      const pid = cmd.slice(2, 6);
+      // Mach-E & EV UDS 22xxxx PIDs with realistic dynamic waveforms
+      if (pid === '4801') {
+        // HV Battery SoC: raw / 500 -> ~78.4%
+        const raw = Math.round((78.4 + 1.6 * Math.sin(t * 0.1)) * 500);
+        return this.formatFrame('7EC', ['62', '48', '01', hex(raw >> 8), hex(raw & 0xff)]);
+      }
+      if (pid === '480D') {
+        // HV Battery Voltage: raw / 100 -> ~392.0 V
+        const raw = Math.round((392.0 + 4.5 * Math.sin(t * 0.35)) * 100);
+        return this.formatFrame('7EC', ['62', '48', '0D', hex(raw >> 8), hex(raw & 0xff)]);
+      }
+      if (pid === '48F9') {
+        // HV Battery Current (signed): raw / 10 -> -65A to +95A
+        const amps = 15 + 75 * Math.sin(t * 0.6);
+        const raw = Math.round(amps * 10) & 0xffff;
+        return this.formatFrame('7EC', ['62', '48', 'F9', hex(raw >> 8), hex(raw & 0xff)]);
+      }
+      if (pid === '1505') {
+        // Vehicle speed HD: raw / 128 -> ~68 km/h
+        const kph = 68 + 28 * Math.sin(t * 0.4);
+        const raw = Math.round(kph * 128);
+        return this.formatFrame('7E8', ['62', '15', '05', hex(raw >> 8), hex(raw & 0xff)]);
+      }
+      if (pid === '4800') {
+        // HV Battery Temp: raw - 50 -> ~28 C
+        const temp = Math.round(28 + 3 * Math.sin(t * 0.12));
+        return this.formatFrame('7EC', ['62', '48', '00', hex(temp + 50)]);
+      }
+      if (pid === '4899') {
+        // HV DC Charger Max Current
+        const raw = Math.round((150 + 10 * Math.sin(t * 0.25)) * 10);
+        return this.formatFrame('6FD', ['62', '48', '99', hex(raw >> 8), hex(raw & 0xff)]);
+      }
+      if (pid === '2813' || pid === '2814' || pid === '2815' || pid === '2816') {
+        // Tire Pressures (psi): ~39.5 psi
+        const offset = Number(pid.slice(3)) * 0.4;
+        const psi = Math.round((39.0 + offset + 0.5 * Math.sin(t * 0.2 + offset)) * 10);
+        return this.formatFrame('72E', ['62', pid.slice(0, 2), pid.slice(2, 4), hex(psi >> 8), hex(psi & 0xff)]);
+      }
+      if (pid === '4027') {
+        // Aux 12V battery age: raw * 24 = hours (~8760 h = 1 year)
+        const raw = 365;
+        return this.formatFrame('72E', ['62', '40', '27', hex(raw >> 8), hex(raw & 0xff)]);
+      }
+      if (pid === '4028') {
+        // Aux 12V SoC
+        return this.formatFrame('72E', ['62', '40', '28', hex(92)]);
+      }
+      if (pid === '2B00') {
+        // Brake pedal state: 0 (released) or 1 (pressed)
+        const pressed = Math.sin(t * 0.8) > 0.4 ? 1 : 0;
+        return this.formatFrame('768', ['62', '2B', '00', hex(pressed)]);
+      }
+      if (pid === '402A') {
+        // Aux 12V Voltage
+        const raw = Math.round((13.8 + 0.2 * Math.sin(t * 0.5)) * 100);
+        return this.formatFrame('72E', ['62', '40', '2A', hex(raw >> 8), hex(raw & 0xff)]);
+      }
+      if (pid === '1E2C') {
+        // Primary Motor RPM
+        const raw = Math.round(2400 + 1100 * Math.sin(t * 0.7)) & 0xffff;
+        return this.formatFrame('7EE', ['62', '1E', '2C', hex(raw >> 8), hex(raw & 0xff)]);
+      }
       const pidHi = cmd.slice(2, 4) || '00';
       const pidLo = cmd.slice(4, 6) || '00';
-      return this.formatFrame('7E8', ['62', pidHi, pidLo, '03', 'E8']);
+      const seed = parseInt(pid || '03E8', 16) || 1000;
+      const dyn = Math.round(500 + (seed % 400) + 120 * Math.sin(t * 0.5 + (seed % 7)));
+      return this.formatFrame('7E8', ['62', pidHi, pidLo, hex(dyn >> 8), hex(dyn & 0xff)]);
     }
 
     return 'NO DATA';

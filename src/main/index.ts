@@ -1,12 +1,12 @@
 import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { z } from 'zod';
 import { IPC_CHANNELS } from '../shared/channels';
 import {
   alertRuleSchema,
   connectRequestSchema,
-  dbcDatabaseSchema,
   loggerConfigSchema,
   signalDefinitionSchema,
   streamConfigSchema,
@@ -14,14 +14,12 @@ import {
 } from '../shared/schemas';
 import type {
   ATLogEntry,
-  CanFrame,
   ConnectionStatusSnapshot,
   DiscoveredDevice,
   LoggerStatus,
   TelemetryBatch,
   TransportError,
 } from '../shared/types';
-import { CanMonitor } from './core/canMonitor';
 import {
   clearDtcsWithConfirmation,
   readUdsDataByIdentifier,
@@ -40,7 +38,6 @@ let transportManager: TransportManager | null = null;
 let sessionLogger: SessionLogger | null = null;
 let streamServer: StreamServer | null = null;
 let telemetryEngine: TelemetryEngine | null = null;
-let canMonitor: CanMonitor | null = null;
 
 function broadcast(channel: string, payload: unknown): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -68,14 +65,58 @@ function hardenWebContents(win: BrowserWindow): void {
   });
 }
 
+function loadWindowBounds(): { width: number; height: number; x?: number; y?: number } {
+  try {
+    const p = join(app.getPath('userData'), 'window-state.json');
+    if (existsSync(p)) {
+      const parsed = JSON.parse(readFileSync(p, 'utf8')) as {
+        width?: number;
+        height?: number;
+        x?: number;
+        y?: number;
+      };
+      if (parsed.width && parsed.height) {
+        return {
+          width: Math.max(800, parsed.width),
+          height: Math.max(580, parsed.height),
+          x: parsed.x,
+          y: parsed.y,
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { width: 1400, height: 900 };
+}
+
+function saveWindowBounds(win: BrowserWindow): void {
+  try {
+    const bounds = win.getBounds();
+    writeFileSync(join(app.getPath('userData'), 'window-state.json'), JSON.stringify(bounds));
+  } catch {
+    // ignore
+  }
+}
+
 function createWindow(): void {
+  const initialBounds = loadWindowBounds();
   mainWindow = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    width: initialBounds.width,
+    height: initialBounds.height,
+    x: initialBounds.x,
+    y: initialBounds.y,
     minWidth: 800,
     minHeight: 580,
     title: 'CANopy — OBD-II & CAN Telemetry',
-    backgroundColor: '#FAF9F6',
+    backgroundColor: '#121110',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: '#121110',
+      symbolColor: '#F4F1EC',
+      height: 48,
+    },
+    trafficLightPosition: { x: 14, y: 16 },
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '..', 'preload', 'index.cjs'),
@@ -99,6 +140,10 @@ function createWindow(): void {
     void mainWindow.loadFile(join(__dirname, '..', '..', 'dist', 'index.html'));
   }
 
+  mainWindow.on('close', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) saveWindowBounds(mainWindow);
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
     for (const popout of popoutWindows) {
@@ -114,7 +159,7 @@ function createPopoutWindow(layoutId?: string): void {
     minWidth: 640,
     minHeight: 420,
     title: 'CANopy — Dash Pop-out',
-    backgroundColor: '#FAF9F6',
+    backgroundColor: '#121110',
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '..', 'preload', 'index.cjs'),
@@ -143,16 +188,15 @@ function registerIpcHandlers(
   manager: TransportManager,
   engine: TelemetryEngine,
   logger: SessionLogger,
-  monitor: CanMonitor,
   streams: StreamServer,
   logsDir: string,
   extensionsDir: string
 ): void {
   manager.on('status', (status: ConnectionStatusSnapshot) => {
+    streams.setConnectionState(status.state);
     broadcast(IPC_CHANNELS.EVENT_STATUS, status);
     if (status.state === 'disconnected' || status.state === 'error') {
       engine.stop();
-      monitor.stop();
       logger.handleDisconnect();
       broadcast(IPC_CHANNELS.EVENT_LOGGER_STATUS, logger.getStatus());
     }
@@ -165,7 +209,6 @@ function registerIpcHandlers(
   engine.on('batch', (batch: TelemetryBatch) =>
     broadcast(IPC_CHANNELS.EVENT_TELEMETRY_BATCH, batch)
   );
-  monitor.on('frames', (frames: CanFrame[]) => broadcast(IPC_CHANNELS.EVENT_CAN_FRAMES, frames));
 
   ipcMain.handle(IPC_CHANNELS.SCAN, (_e, transports?: unknown) => {
     const parsed = z.array(transportKindSchema).optional().parse(transports);
@@ -209,17 +252,6 @@ function registerIpcHandlers(
     engine.setAlertRules(validRules);
   });
 
-  ipcMain.handle(IPC_CHANNELS.START_CAN_MONITOR, (_e, filterId?: unknown) => {
-    const validFilter = z.string().max(16).optional().parse(filterId);
-    engine.stop();
-    monitor.start(validFilter);
-  });
-  ipcMain.handle(IPC_CHANNELS.STOP_CAN_MONITOR, () => monitor.stop());
-  ipcMain.handle(IPC_CHANNELS.SET_DBC, (_e, db: unknown) => {
-    const validDb = dbcDatabaseSchema.nullable().parse(db);
-    monitor.setDbcDatabase(validDb);
-  });
-
   ipcMain.handle(IPC_CHANNELS.RUN_DIAGNOSTICS, () => runFullDiagnostics(manager));
   ipcMain.handle(IPC_CHANNELS.CLEAR_DTCS, (_e, token: unknown) => {
     const validToken = z.string().parse(token);
@@ -252,12 +284,59 @@ function registerIpcHandlers(
   ipcMain.handle(IPC_CHANNELS.OPEN_LOGS_FOLDER, async () => {
     await shell.openPath(logsDir);
   });
+  ipcMain.handle(IPC_CHANNELS.LIST_LOGS, () => {
+    try {
+      return readdirSync(logsDir)
+        .filter((f) => f.toLowerCase().endsWith('.csv'))
+        .map((fileName) => {
+          const fullPath = join(logsDir, fileName);
+          const st = statSync(fullPath);
+          let durationSec: number | undefined;
+          let signalCount: number | undefined;
+          try {
+            const content = readFileSync(fullPath, 'utf8');
+            const lines = content.split(/\r?\n/).filter((l) => l.trim().length > 0);
+            if (lines.length >= 1) {
+              const headers = lines[0].split(',');
+              const markerIdx = headers.findIndex((h) => h.trim().toLowerCase() === 'marker');
+              const startCol = markerIdx !== -1 ? markerIdx + 1 : 1;
+              signalCount = Math.max(0, headers.length - startCol);
+              const elapsedIdx = headers.findIndex((h) => h.toLowerCase().includes('elapsed'));
+              if (lines.length >= 2 && elapsedIdx !== -1) {
+                const lastCols = lines[lines.length - 1].split(',');
+                const parsedDur = Number(lastCols[elapsedIdx]);
+                if (Number.isFinite(parsedDur)) durationSec = parsedDur;
+              }
+            }
+          } catch {
+            // ignore parse errors for individual log metadata
+          }
+          return {
+            fileName,
+            sizeBytes: st.size,
+            modifiedAt: st.mtimeMs,
+            durationSec,
+            signalCount,
+          };
+        })
+        .sort((a, b) => b.modifiedAt - a.modifiedAt)
+        .slice(0, 20);
+    } catch {
+      return [];
+    }
+  });
+  ipcMain.handle(IPC_CHANNELS.READ_LOG, (_e, fileName: unknown) => {
+    const safeName = basename(z.string().min(1).max(255).parse(fileName));
+    return readFileSync(join(logsDir, safeName), 'utf8');
+  });
 
   ipcMain.handle(IPC_CHANNELS.SET_STREAM_CONFIG, (_e, cfg: unknown) => {
     const validCfg = streamConfigSchema.parse(cfg);
     return streams.configure(validCfg);
   });
   ipcMain.handle(IPC_CHANNELS.GET_STREAM_CONFIG, () => streams.getConfig());
+  ipcMain.handle(IPC_CHANNELS.GET_STREAM_METRICS, () => streams.getMetrics());
+  ipcMain.handle(IPC_CHANNELS.SEND_TEST_PACKET, () => streams.sendTestPacket());
 
   ipcMain.handle(IPC_CHANNELS.OPEN_POPOUT, (_e, layoutId?: unknown) => {
     const validLayout = z.string().max(100).optional().parse(layoutId);
@@ -285,13 +364,11 @@ void app.whenReady().then(() => {
   sessionLogger = new SessionLogger(logsDir);
   streamServer = new StreamServer();
   telemetryEngine = new TelemetryEngine(transportManager, sessionLogger, streamServer);
-  canMonitor = new CanMonitor();
 
   registerIpcHandlers(
     transportManager,
     telemetryEngine,
     sessionLogger,
-    canMonitor,
     streamServer,
     logsDir,
     extensionsDir
@@ -310,7 +387,6 @@ void app.whenReady().then(() => {
 
 app.on('window-all-closed', () => {
   telemetryEngine?.stop();
-  canMonitor?.stop();
   sessionLogger?.stop();
   streamServer?.stop();
   void transportManager?.disconnect();

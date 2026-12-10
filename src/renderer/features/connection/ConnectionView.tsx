@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   IconBluetooth,
+  IconChevronRight,
   IconCpu,
   IconGauge,
   IconPlugConnected,
@@ -10,6 +11,7 @@ import {
 } from '@tabler/icons-react';
 import type { DiscoveredDevice, TransportKind } from '../../../shared/types';
 import { useConnectionStore } from '../../stores/useConnectionStore';
+import { useWorkspaceStore } from '../../stores/useWorkspaceStore';
 import './ConnectionView.css';
 
 interface ConnectionViewProps {
@@ -34,7 +36,6 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
     bleUnavailableReason,
     devices,
     isScanning,
-    logs,
     lastBenchmark,
     isBenchmarking,
     initListeners,
@@ -42,23 +43,20 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
     connect,
     disconnect,
     reconnectLast,
-    sendCommand,
     runBenchmark,
     forgetRememberedDevice,
     openWindowsBluetoothSettings,
-    clearLogs,
   } = useConnectionStore();
+  const toggleConsoleDrawer = useWorkspaceStore((s) => s.toggleConsoleDrawer);
+  const consoleDrawerOpen = useWorkspaceStore((s) => s.consoleDrawerOpen);
+  const isMac =
+    typeof navigator !== 'undefined' && /mac/i.test(navigator.platform || navigator.userAgent);
 
   const [filter, setFilter] = useState<'all' | TransportKind>('all');
-  const [cmdInput, setCmdInput] = useState('');
-  const [consoleOpen, setConsoleOpen] = useState(true);
-
-  const handleCopyLogs = async () => {
-    const text = logs
-      .map((l) => `${l.timestamp} [${l.direction.toUpperCase()}] ${l.text}`)
-      .join('\n');
-    await navigator.clipboard?.writeText(text).catch(() => {});
-  };
+  const [showSystemPorts, setShowSystemPorts] = useState(false);
+  const [autoReconnect, setAutoReconnect] = useState(
+    () => localStorage.getItem('canopy_auto_reconnect') === '1'
+  );
 
   useEffect(() => {
     const unsub = initListeners();
@@ -71,23 +69,21 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
   const isBusy = state === 'connecting' || state === 'initializing' || state === 'reconnecting';
   const isConnected = state === 'connected';
 
-  const visibleDevices =
-    filter === 'all' ? devices : devices.filter((d) => d.transport === filter);
+  const isNoisySystemPort = (dev: DiscoveredDevice): boolean => {
+    const target = `${dev.id} ${dev.name} ${dev.friendlyDetail ?? ''}`.toLowerCase();
+    return (
+      target.includes('debug-console') ||
+      target.includes('wlan-debug') ||
+      target.includes('bluetooth-incoming-port')
+    );
+  };
+
+  const visibleDevices = (
+    filter === 'all' ? devices : devices.filter((d) => d.transport === filter)
+  ).filter((d) => showSystemPorts || !isNoisySystemPort(d));
 
   const handleConnect = (dev: DiscoveredDevice) => {
     void connect({ device: dev });
-  };
-
-  const handleSendCmd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = cmdInput.trim();
-    if (!trimmed || !isConnected) return;
-    setCmdInput('');
-    try {
-      await sendCommand(trimmed);
-    } catch {
-      // Error is logged to AT console via IPC
-    }
   };
 
   return (
@@ -124,10 +120,41 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
           </div>
         </div>
 
-        {/* Transport Filter Pills (Step 1) */}
-        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
-          Step 1: Choose Transport
+        {/* 3-Step Connection Stepper */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 12,
+            fontSize: 12,
+            color: 'var(--muted)',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span style={{ color: 'var(--text)', fontWeight: 500 }}>1. Choose transport</span>
+          <span>→</span>
+          <span style={{ color: !isConnected ? 'var(--accent)' : 'var(--text)', fontWeight: 500 }}>
+            2. Select adapter
+          </span>
+          <span>→</span>
+          <span style={{ color: isConnected ? 'var(--success)' : 'var(--muted)', fontWeight: isConnected ? 600 : 400 }}>
+            3. Connected
+          </span>
+          <label style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={autoReconnect}
+              onChange={(e) => {
+                setAutoReconnect(e.target.checked);
+                localStorage.setItem('canopy_auto_reconnect', e.target.checked ? '1' : '0');
+              }}
+            />
+            Auto-reconnect
+          </label>
         </div>
+
+        {/* Transport Filter Pills */}
         <div className="connection-filter-row" role="tablist" aria-label="Filter by transport">
           {(['all', 'ble', 'classic', 'usb', 'simulator'] as const).map((kind) => (
             <button
@@ -185,25 +212,79 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
           </div>
         )}
 
-        {/* BLE Unavailable Notice */}
-        {!bleAvailable && (filter === 'all' || filter === 'ble') && (
+        {/* BLE Unavailable Notice — only shown when BLE filter is selected */}
+        {!bleAvailable && filter === 'ble' && (
           <div
             style={{
-              fontSize: 12.5,
+              fontSize: 12,
               color: 'var(--muted)',
               marginBottom: 12,
               padding: '8px 12px',
-              borderRadius: 12,
+              borderRadius: 'var(--radius-sm)',
+              border: '1px solid var(--border)',
               background: 'var(--bg)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              flexWrap: 'wrap',
             }}
           >
-            BLE scanning unavailable: {bleUnavailableReason || 'Enable Bluetooth in Windows Settings.'}
+            <span>
+              {bleUnavailableReason && !/headless/i.test(bleUnavailableReason)
+                ? bleUnavailableReason
+                : 'Bluetooth LE is currently off or unavailable.'}
+            </span>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className="btn-secondary-cream"
+                style={{ minHeight: 26, padding: '2px 8px', fontSize: 11.5 }}
+                onClick={() => void openWindowsBluetoothSettings()}
+              >
+                Bluetooth Settings
+              </button>
+              <button
+                type="button"
+                className="btn-secondary-cream"
+                style={{ minHeight: 26, padding: '2px 8px', fontSize: 11.5 }}
+                onClick={() => setFilter('simulator')}
+              >
+                Use Simulator
+              </button>
+            </div>
           </div>
         )}
 
         {/* Discovered Devices (Step 2) */}
-        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
-          Step 2: Select Adapter
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: 6,
+          }}
+        >
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+            Step 2: Select Adapter
+          </span>
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 11.5,
+              color: 'var(--muted)',
+              cursor: 'pointer',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={showSystemPorts}
+              onChange={(e) => setShowSystemPorts(e.target.checked)}
+            />
+            Show all system ports
+          </label>
         </div>
         <div className="device-list" role="list" aria-label="Discovered adapters">
           {visibleDevices.length === 0 ? (
@@ -340,20 +421,13 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
           )}
         </section>
 
-        {/* Collapsible Windows Bluetooth Classic Pairing Guide */}
-        <details className="connection-card" aria-label="Windows Bluetooth Pairing Guide">
-          <summary
-            style={{
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              fontFamily: 'var(--font-serif)',
-              fontSize: 17,
-              fontWeight: 500,
-            }}
-          >
-            <span>OBDLink MX+ / Bluetooth Classic Troubleshooting</span>
+        {/* Collapsible Bluetooth Classic Pairing Guide */}
+        <details className="connection-card" aria-label="Bluetooth Pairing Guide">
+          <summary className="pairing-summary">
+            <span className="pairing-summary-title">
+              <IconChevronRight size={16} className="pairing-chevron" />
+              <span>OBDLink MX+ / Bluetooth Classic Troubleshooting</span>
+            </span>
             <button
               type="button"
               className="btn-secondary-cream"
@@ -368,11 +442,18 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
           <ol className="pairing-steps">
             <li>Plug the adapter into your vehicle&apos;s OBD-II port and turn ignition ON.</li>
             <li>Press the pairing button on the MX+ (blue LED blinks rapidly).</li>
-            <li>
-              Pair it in <strong>Windows Settings → Bluetooth &amp; devices</strong>. Windows
-              creates two virtual COM ports — choose the <strong>Outgoing</strong> port in the
-              list.
-            </li>
+            {isMac ? (
+              <li>
+                Pair it in <strong>System Settings → Bluetooth</strong>. macOS exposes a virtual
+                serial device under <code>/dev/tty.*</code> — select it in the adapter list above.
+              </li>
+            ) : (
+              <li>
+                Pair it in <strong>Windows Settings → Bluetooth &amp; devices</strong>. Windows
+                creates two virtual COM ports — choose the <strong>Outgoing</strong> port in the
+                list.
+              </li>
+            )}
           </ol>
           {onNavigateToHelp && (
             <button type="button" className="btn-secondary-cream" onClick={onNavigateToHelp}>
@@ -381,76 +462,33 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ onNavigateToHelp
           )}
         </details>
 
-        {/* Collapsible AT / STN Console Drawer */}
-        <section className="connection-card" aria-label="AT Command Console">
-          <div className="connection-card-header" style={{ marginBottom: consoleOpen ? 10 : 0 }}>
-            <button
-              type="button"
-              onClick={() => setConsoleOpen((v) => !v)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--text)',
-                cursor: 'pointer',
-                padding: 0,
-              }}
-            >
-              <IconTerminal2 size={18} />
-              <h3 className="connection-title" style={{ fontSize: 18 }}>
-                AT / STN Console {consoleOpen ? '▾' : '▸'}
-              </h3>
-            </button>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button
-                type="button"
-                className="btn-secondary-cream"
-                onClick={() => void handleCopyLogs()}
-                disabled={logs.length === 0}
-              >
-                Copy
-              </button>
-              <button type="button" className="btn-secondary-cream" onClick={clearLogs}>
-                Clear
-              </button>
+        {/* AT / STN Console Drawer Shortcut */}
+        <section
+          className="connection-card"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <IconTerminal2 size={18} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: 13.5, fontWeight: 500 }}>AT / STN Console</div>
+              <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                Available anywhere as a collapsible bottom drawer
+              </div>
             </div>
           </div>
-
-          {consoleOpen && (
-            <>
-              <div className="at-console-box" role="log" aria-live="off">
-                {logs.length === 0 ? (
-                  <div style={{ color: '#8a8580' }}>No AT/OBD traffic yet.</div>
-                ) : (
-                  logs.map((entry) => (
-                    <div key={entry.id} className="at-log-line">
-                      <span className="at-log-time">{entry.timestamp}</span>
-                      <span className={`at-log-${entry.direction}`}>
-                        [{entry.direction.toUpperCase()}] {entry.text}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <form className="at-input-row" onSubmit={(e) => void handleSendCmd(e)}>
-                <input
-                  type="text"
-                  className="at-input"
-                  placeholder={isConnected ? 'Send AT or OBD command (e.g. ATI, 010C)…' : 'Connect first'}
-                  value={cmdInput}
-                  disabled={!isConnected}
-                  onChange={(e) => setCmdInput(e.target.value)}
-                  aria-label="AT or OBD command"
-                />
-                <button type="submit" className="btn-primary-tan" disabled={!isConnected || !cmdInput.trim()}>
-                  Send
-                </button>
-              </form>
-            </>
-          )}
+          <button
+            type="button"
+            className="btn-secondary-cream"
+            onClick={toggleConsoleDrawer}
+          >
+            {consoleDrawerOpen ? 'Close Console' : 'Open Console'}{' '}
+            <span className="kbd-hint">Ctrl+J</span>
+          </button>
         </section>
       </div>
     </div>

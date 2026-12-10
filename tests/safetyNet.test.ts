@@ -2,7 +2,6 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decodeCanFrameWithDbc, parseDbc } from '../src/shared/dbcParser';
 import { evaluateOperator, SessionLogger } from '../src/main/core/sessionLogger';
 import { StreamServer } from '../src/main/core/streamServer';
 import { TelemetryEngine, type CommandSender } from '../src/main/core/telemetryEngine';
@@ -141,18 +140,7 @@ describe('Phase 2 Safety Net: CSV Read/Write, Auto-Split & Disconnect Integrity'
   });
 });
 
-describe('Phase 2 Safety Net: Motorola DBC & Unit Conversions', () => {
-  it('decodes Motorola (@0) signed DBC signals', () => {
-    const dbc = `
-BO_ 256 TorqueFrame: 8 VCU
- SG_ MotorTorque : 7|16@0- (0.5,0) [-500|500] "Nm" VCU
-`;
-    const db = parseDbc(dbc, 'motor.dbc');
-    // 0xFF 0xEC = -20 signed * 0.5 = -10 Nm
-    const decoded = decodeCanFrameWithDbc(db, '100', [0xff, 0xec, 0, 0, 0, 0, 0, 0]);
-    expect(decoded?.MotorTorque).toBe(-10);
-  });
-
+describe('Phase 2 Safety Net: Unit Conversions', () => {
   it('converts kPa, bar, L/h, Nm, and passthrough units', () => {
     expect(convertUnit(100, 'kPa', 'imperial').unit).toBe('psi');
     expect(convertUnit(100, 'kPa', 'imperial').value).toBeCloseTo(14.5038, 3);

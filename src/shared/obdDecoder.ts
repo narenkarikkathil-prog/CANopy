@@ -308,9 +308,12 @@ export function decodeObdbFmt(fmt: SignalFormatSpec, bytes: number[]): number {
   }
 
   if (fmt.sign && len > 0 && len <= 32) {
-    const signBit = 1 << (len - 1);
-    if ((raw & signBit) !== 0) {
-      raw = raw - (1 << len);
+    const signBit = 2 ** (len - 1);
+    const unsigned = raw >>> 0;
+    if (unsigned >= signBit) {
+      raw = unsigned - 2 ** len;
+    } else {
+      raw = unsigned;
     }
   }
 
