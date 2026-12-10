@@ -261,6 +261,9 @@ final class TelemetryEngine: @unchecked Sendable {
                             batchSupported = false
                         } else {
                             await self.parseBatchResponse(resp, commands: slice, handled: &handled)
+                            if handled.isEmpty {
+                                batchSupported = false
+                            }
                         }
                     }
                 }
@@ -285,6 +288,11 @@ final class TelemetryEngine: @unchecked Sendable {
                             consecutiveTimeouts = 0
                         }
                     }
+                    let intervalMs = max(15, 1000 / max(1, self.pollingRateHz))
+                    try? await Task.sleep(for: .milliseconds(intervalMs))
+                }
+
+                if handled.count == cmds.count && !Task.isCancelled {
                     let intervalMs = max(15, 1000 / max(1, self.pollingRateHz))
                     try? await Task.sleep(for: .milliseconds(intervalMs))
                 }

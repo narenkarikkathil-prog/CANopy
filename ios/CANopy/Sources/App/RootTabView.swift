@@ -139,6 +139,10 @@ struct RootTabView: View {
                 availableCommands: signalStore.allCommands
             )
         }
+        .onChange(of: signalStore.selectedYear) { _, _ in
+            widgetStore.switchVehicle(to: signalStore.activeVehicleName, defaultCommands: signalStore.libraryCommands)
+            udpService.syncSignals(vehicleName: signalStore.activeVehicleName, commands: signalStore.allCommands)
+        }
         .onChange(of: signalStore.allCommands.count) { _, _ in
             udpService.syncSignals(vehicleName: signalStore.activeVehicleName, commands: signalStore.allCommands)
         }

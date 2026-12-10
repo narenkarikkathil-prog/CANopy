@@ -3,10 +3,15 @@ import Foundation
 enum OBDbDecoder {
     static func isUnsupportedResponse(_ response: String) -> Bool {
         let upper = response.uppercased()
-        if upper.contains("NO DATA") || upper.contains("UNABLE TO CONNECT") || upper.contains("ERROR") || upper.contains("?") {
+        if upper.contains("NO DATA")
+            || upper.contains("UNABLE TO CONNECT")
+            || upper.contains("ERROR")
+            || upper.contains("STOPPED")
+            || upper.contains("BUFFER FULL")
+            || upper.contains("?") {
             return true
         }
-        return upper.range(of: "\\b7F\\s+[0-9A-F]{2}\\s+(11|12|31)\\b", options: .regularExpression) != nil
+        return upper.range(of: "(?:\\b|7E[0-9A-F])7F\\s*[0-9A-F]{2}\\s*(11|12|31)", options: .regularExpression) != nil
     }
 
     /// Tokenizes a single response line into an optional CAN header (11-bit 3-hex or 29-bit 8-hex)
