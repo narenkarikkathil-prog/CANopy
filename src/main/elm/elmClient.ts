@@ -1,3 +1,4 @@
+import { isUnsupportedResponse } from '../../shared/obdDecoder';
 import type {
   ATLogDirection,
   ATLogEntry,
@@ -235,11 +236,24 @@ export class ElmClient {
     await this.send('AT H1', 1200);
     stageTimings.config = Date.now() - tConfig;
 
-    // 6. Protocol lock-in
+    // 6. Protocol lock-in with 0100 verification + auto-detect fallback
     const tProto = Date.now();
     let protocol = profileProtocol?.trim().toUpperCase() || '';
     if (protocol && protocol !== '0') {
       await this.send(`AT SP ${protocol}`, 1200).catch(() => {});
+      const probe = await this.send('0100', 1500).catch(() => '');
+      if (!probe || isUnsupportedResponse(probe)) {
+        const saved = protocol;
+        await this.send('AT SP 0', 1200).catch(() => {});
+        const autoProbe = await this.send('0100', 2500).catch(() => '');
+        if (autoProbe && !isUnsupportedResponse(autoProbe)) {
+          protocol = await this.detectAndLockProtocol(saved);
+          this.emitLog('info', `Auto-detected Protocol ${protocol} (0100 OK)`);
+        } else {
+          protocol = saved;
+          await this.send(`AT SP ${protocol}`, 1200).catch(() => {});
+        }
+      }
     } else {
       protocol = await this.detectAndLockProtocol('6');
     }

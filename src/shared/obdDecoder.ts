@@ -14,14 +14,14 @@ export function isUnsupportedResponse(response: string): boolean {
     !clean ||
     clean.includes('NO DATA') ||
     clean.includes('ERROR') ||
+    clean.includes('STOPPED') ||
+    clean.includes('BUFFER FULL') ||
     clean.includes('?') ||
     clean.includes('UNABLE')
   ) {
     return true;
   }
-  const tokens = clean.split(/\s+/);
-  const sevenFIdx = tokens.indexOf('7F');
-  return sevenFIdx !== -1 && tokens.length > sevenFIdx + 2;
+  return /(?:^|\s|7E[0-9A-F])7F\s*[0-9A-F]{2}\s*(?:11|12|31)\b/.test(clean);
 }
 
 const ECHO_SERVICES = new Set(['41', '42', '49', '59', '61', '62']);
@@ -337,4 +337,63 @@ export function decodeSignalResponse(signal: SignalDefinition, response: string)
   } catch {
     return null;
   }
+}
+
+const MODE01_LENGTHS: Record<string, number> = {
+  '01': 4,
+  '02': 2,
+  '03': 2,
+  '04': 1,
+  '05': 1,
+  '0B': 1,
+  '0C': 2,
+  '0D': 1,
+  '0F': 1,
+  '10': 2,
+  '11': 1,
+  '1F': 2,
+  '2F': 1,
+  '42': 2,
+  '46': 1,
+  '5C': 1,
+};
+
+export function decodeMode01BatchResponse(
+  signals: SignalDefinition[],
+  response: string
+): Map<string, number> {
+  const decoded = new Map<string, number>();
+  if (isUnsupportedResponse(response)) return decoded;
+
+  const payloads = extractIsoTpPayloads(response);
+  for (const tokens of payloads) {
+    const echoIdx = tokens.indexOf('41');
+    if (echoIdx === -1) continue;
+
+    let pos = echoIdx + 1;
+    while (pos < tokens.length) {
+      const pid = tokens[pos];
+      const len = MODE01_LENGTHS[pid] ?? 1;
+      const sig = signals.find(
+        (s) => s.modePid.replace(/\s+/g, '').toUpperCase().slice(2) === pid
+      );
+      if (sig && pos + len < tokens.length) {
+        const bytes = tokens.slice(pos + 1, pos + 1 + len).map((t) => parseInt(t, 16));
+        if (bytes.every((b) => !Number.isNaN(b))) {
+          try {
+            const val = sig.obdbFmt
+              ? decodeObdbFmt(sig.obdbFmt, bytes)
+              : evaluateFormula(sig.formula, bytes);
+            if (Number.isFinite(val)) {
+              decoded.set(sig.id, val);
+            }
+          } catch {
+            // skip
+          }
+        }
+      }
+      pos += 1 + len;
+    }
+  }
+  return decoded;
 }

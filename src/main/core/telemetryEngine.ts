@@ -5,13 +5,19 @@ import type {
   SignalDefinition,
   TelemetryBatch,
 } from '../../shared/types';
-import { decodeSignalResponse, isReadOnlyModePid } from '../../shared/obdDecoder';
+import {
+  decodeMode01BatchResponse,
+  decodeSignalResponse,
+  isReadOnlyModePid,
+  isUnsupportedResponse,
+} from '../../shared/obdDecoder';
 import { evaluateOperator, SessionLogger } from './sessionLogger';
 import { StreamServer } from './streamServer';
 
 export interface CommandSender {
   sendCommand(cmd: string, timeoutMs?: number): Promise<string>;
   isConnected(): boolean;
+  getProtocol?(): string | undefined;
 }
 
 function isFastSignal(sig: SignalDefinition): boolean {
@@ -97,26 +103,94 @@ export class TelemetryEngine extends EventEmitter {
     }
   }
 
+  private async ensureHeader(targetHeader: string): Promise<boolean> {
+    if (!targetHeader || targetHeader === this.activeHeader) return true;
+    try {
+      if (targetHeader.length === 8) {
+        const priority = targetHeader.slice(0, 2);
+        const addr = targetHeader.slice(2);
+        await this.sender.sendCommand(`AT CP ${priority}`, 800).catch(() => {});
+        await this.sender.sendCommand(`AT SH ${addr}`, 800);
+      } else {
+        await this.sender.sendCommand(`AT SH ${targetHeader}`, 800);
+      }
+      this.activeHeader = targetHeader;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   private async pollLoop(gen: number): Promise<void> {
     let cycle = 0;
+    let batchSupported = true;
+    let useFunctionalMode01Header = false;
 
     while (this.polling && gen === this.pollGeneration && this.sender.isConnected()) {
       const dueSignals = this.signals.filter((s) => isFastSignal(s) || cycle % 3 === 0);
       const list = dueSignals.length > 0 ? dueSignals : this.signals;
 
+      const proto = (this.sender.getProtocol?.() || '').toUpperCase();
+      const is29BitCAN = proto === '7' || proto === '9' || proto === 'B' || proto === 'C';
+      const mode01Header = is29BitCAN
+        ? useFunctionalMode01Header
+          ? '18DA10F1'
+          : '18DB33F1'
+        : useFunctionalMode01Header
+          ? '7DF'
+          : '7E0';
+
+      const isMode01Sig = (s: SignalDefinition): boolean => {
+        const hdr = (s.header || '7E0').trim().toUpperCase();
+        const pid = s.modePid.replace(/\s+/g, '').toUpperCase();
+        return hdr === '7E0' && /^01[0-9A-F]{2}$/.test(pid);
+      };
+
+      const handled = new Set<string>();
+      let decodedAnyMode01 = false;
+      const mode01Signals = list.filter(isMode01Sig);
+
+      if (batchSupported && mode01Signals.length >= 2) {
+        const slice = mode01Signals.slice(0, 6);
+        const wire =
+          '01 ' +
+          slice.map((s) => s.modePid.replace(/\s+/g, '').toUpperCase().slice(2)).join(' ');
+        if (await this.ensureHeader(mode01Header)) {
+          try {
+            const resp = await this.sender.sendCommand(wire, 1500);
+            if (isUnsupportedResponse(resp)) {
+              batchSupported = false;
+            } else {
+              const decoded = decodeMode01BatchResponse(slice, resp);
+              if (decoded.size === 0) {
+                batchSupported = false;
+              } else {
+                const now = Date.now();
+                decodedAnyMode01 = true;
+                for (const [sigId, val] of decoded) {
+                  this.requestTimestamps.push(now);
+                  this.latestValues[sigId] = val;
+                  this.dirtyForUi = true;
+                  handled.add(sigId);
+                }
+                this.logger.recordSample(now, this.latestValues);
+              }
+            }
+          } catch {
+            // fall back to individual polling below
+          }
+        }
+      }
+
       for (const sig of list) {
+        if (handled.has(sig.id)) continue;
         if (!this.polling || gen !== this.pollGeneration || !this.sender.isConnected()) break;
         const reqStart = Date.now();
 
-        const targetHeader = (sig.header || '7DF').trim().toUpperCase();
-        if (targetHeader && targetHeader !== this.activeHeader) {
-          try {
-            await this.sender.sendCommand(`AT SH ${targetHeader}`, 800);
-            this.activeHeader = targetHeader;
-          } catch {
-            // Continue even if header switch fails
-          }
-        }
+        const targetHeader = isMode01Sig(sig)
+          ? mode01Header
+          : (sig.header || '7DF').trim().toUpperCase();
+        await this.ensureHeader(targetHeader);
 
         const cmd = sig.modePid.replace(/\s+/g, '').toUpperCase();
         try {
@@ -125,6 +199,7 @@ export class TelemetryEngine extends EventEmitter {
           this.requestTimestamps.push(now);
           const val = decodeSignalResponse(sig, resp);
           if (val !== null) {
+            if (isMode01Sig(sig)) decodedAnyMode01 = true;
             this.latestValues[sig.id] = val;
             this.dirtyForUi = true;
             this.logger.recordSample(now, this.latestValues);
@@ -137,6 +212,17 @@ export class TelemetryEngine extends EventEmitter {
         const waitMs = minIntervalMs - (Date.now() - reqStart);
         if (waitMs > 1) {
           await sleep(waitMs);
+        }
+      }
+
+      if (mode01Signals.length > 0 && !decodedAnyMode01) {
+        useFunctionalMode01Header = !useFunctionalMode01Header;
+      }
+
+      if (handled.size === list.length && list.length > 0) {
+        const minIntervalMs = 1000 / this.targetRateHz;
+        if (minIntervalMs > 1) {
+          await sleep(minIntervalMs);
         }
       }
 
