@@ -226,6 +226,8 @@ final class TelemetryEngine: @unchecked Sendable {
             guard let self else { return }
             var batchSupported = true
             var consecutiveTimeouts = 0
+            var useFunctionalMode01Header = false
+            var diagLogsRemaining = 8
 
             while !Task.isCancelled {
                 var cmds = commandsProvider()
@@ -250,26 +252,46 @@ final class TelemetryEngine: @unchecked Sendable {
                 }
 
                 var handled = Set<String>()
+                var decodedAnyMode01 = false
+                let is29BitCAN = ["7", "9", "B", "C"].contains(self.capabilities?.protocolNumber.uppercased() ?? "")
+                let mode01Header: String
+                if is29BitCAN {
+                    mode01Header = useFunctionalMode01Header ? "18DA10F1" : "18DB33F1"
+                } else {
+                    mode01Header = useFunctionalMode01Header ? "7DF" : "7E0"
+                }
                 let mode01 = cmds.filter { $0.header == "7E0" && $0.modePid.range(of: "^01[0-9A-F]{2}$", options: .regularExpression) != nil }
 
                 if batchSupported && mode01.count >= 2 {
                     let slice = Array(mode01.prefix(6))
                     let wire = "01 " + slice.map { String($0.modePid.dropFirst(2)) }.joined(separator: " ")
-                    if await self.ensureHeader("7E0"), let resp = try? await self.elmClient.send(wire, timeoutMs: 1500) {
+                    if await self.ensureHeader(mode01Header), let resp = try? await self.elmClient.send(wire, timeoutMs: 1500) {
                         consecutiveTimeouts = 0
                         if OBDbDecoder.isUnsupportedResponse(resp) {
                             batchSupported = false
+                            if diagLogsRemaining > 0 {
+                                diagLogsRemaining -= 1
+                                await MainActor.run { self.appendLog(.info, "[Poll \(mode01Header)] \(wire) -> \(resp)") }
+                            }
                         } else {
                             await self.parseBatchResponse(resp, commands: slice, handled: &handled)
                             if handled.isEmpty {
                                 batchSupported = false
+                                if diagLogsRemaining > 0 {
+                                    diagLogsRemaining -= 1
+                                    await MainActor.run { self.appendLog(.info, "[Poll \(mode01Header)] \(wire) unparsed -> \(resp)") }
+                                }
+                            } else {
+                                decodedAnyMode01 = true
                             }
                         }
                     }
                 }
 
                 for cmd in cmds where !handled.contains(cmd.id) && !Task.isCancelled {
-                    _ = await self.ensureHeader(cmd.header)
+                    let isMode01 = cmd.header == "7E0" && cmd.modePid.range(of: "^01[0-9A-F]{2}$", options: .regularExpression) != nil
+                    let targetHeader = isMode01 ? mode01Header : cmd.header
+                    _ = await self.ensureHeader(targetHeader)
                     do {
                         let resp = try await self.elmClient.send(cmd.modePid, timeoutMs: 1500)
                         consecutiveTimeouts = 0
@@ -278,11 +300,22 @@ final class TelemetryEngine: @unchecked Sendable {
                             let val = cmd.obdbFmt.flatMap { OBDbDecoder.decode(format: $0, bytes: bytes) }
                                 ?? FormulaEvaluator.evaluate(cmd.formula, bytes: bytes)
                             if let val {
+                                if isMode01 { decodedAnyMode01 = true }
                                 await self.recordDecodedValue(command: cmd, value: val)
+                            } else if diagLogsRemaining > 0 {
+                                diagLogsRemaining -= 1
+                                await MainActor.run { self.appendLog(.info, "[Decode nil] \(targetHeader) \(cmd.modePid) -> \(resp)") }
                             }
+                        } else if diagLogsRemaining > 0 {
+                            diagLogsRemaining -= 1
+                            await MainActor.run { self.appendLog(.info, "[Poll \(targetHeader)] \(cmd.modePid) -> \(resp)") }
                         }
                     } catch {
                         consecutiveTimeouts += 1
+                        if diagLogsRemaining > 0 {
+                            diagLogsRemaining -= 1
+                            await MainActor.run { self.appendLog(.error, "[Poll \(targetHeader)] \(cmd.modePid): \(error.localizedDescription)") }
+                        }
                         if consecutiveTimeouts >= 3 {
                             _ = try? await self.elmClient.send("", timeoutMs: 1000)
                             consecutiveTimeouts = 0
@@ -290,6 +323,10 @@ final class TelemetryEngine: @unchecked Sendable {
                     }
                     let intervalMs = max(15, 1000 / max(1, self.pollingRateHz))
                     try? await Task.sleep(for: .milliseconds(intervalMs))
+                }
+
+                if !mode01.isEmpty && !decodedAnyMode01 && !Task.isCancelled {
+                    useFunctionalMode01Header.toggle()
                 }
 
                 if handled.count == cmds.count && !Task.isCancelled {
@@ -302,6 +339,16 @@ final class TelemetryEngine: @unchecked Sendable {
 
     private func ensureHeader(_ target: String) async -> Bool {
         guard activeHeader != target else { return true }
+        if target.count == 8 {
+            let priority = String(target.prefix(2))
+            let addr = String(target.dropFirst(2))
+            _ = try? await elmClient.send("AT CP \(priority)", timeoutMs: 1000)
+            if (try? await elmClient.send("AT SH \(addr)", timeoutMs: 1000)) != nil {
+                activeHeader = target
+                return true
+            }
+            return false
+        }
         if (try? await elmClient.send("AT SH \(target)", timeoutMs: 1000)) != nil {
             activeHeader = target
             return true

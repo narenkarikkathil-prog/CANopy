@@ -123,20 +123,30 @@ actor ELMClient {
         let s0 = (try? await send("AT S0", timeoutMs: 1000)).map { !$0.contains("?") } ?? false
         _ = try? await send("AT H1", timeoutMs: 1200)
 
-        // Protocol Lock
+        // Protocol Lock with 0100 verification + auto-detect fallback
         var proto = preferredProtocol.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         if proto.isEmpty { proto = "6" }
         let spResp = (try? await send("AT SP \(proto)", timeoutMs: 1500)) ?? ""
-        if spResp.contains("?") || spResp.contains("ERROR") {
+        let probeResp = (try? await send("0100", timeoutMs: 2500)) ?? ""
+        let probeFailed = spResp.contains("?") || spResp.contains("ERROR") || probeResp.isEmpty || OBDbDecoder.isUnsupportedResponse(probeResp)
+
+        if probeFailed {
+            let savedProto = proto
             _ = try? await send("AT SP 0", timeoutMs: 1200)
-            _ = try? await send("0100", timeoutMs: 5000)
-            if let dpn = try? await send("AT DPN", timeoutMs: 1200) {
+            let autoProbe = (try? await send("0100", timeoutMs: 5000)) ?? ""
+            if !autoProbe.isEmpty && !OBDbDecoder.isUnsupportedResponse(autoProbe),
+               let dpn = try? await send("AT DPN", timeoutMs: 1200) {
                 let clean = dpn.replacingOccurrences(of: "[^A-Za-z0-9]", with: "", options: .regularExpression)
                 if let last = clean.last, "123456789ABC".contains(last.uppercased()) {
                     proto = String(last).uppercased()
                 }
+                _ = try? await send("AT SP \(proto)", timeoutMs: 1200)
+                logHandler?(.info, "[Protocol] Auto-detected Proto \(proto) (0100 OK)")
+            } else {
+                // Restore preferred protocol (e.g. EVs that do not answer Mode 0100)
+                proto = savedProto
+                _ = try? await send("AT SP \(proto)", timeoutMs: 1200)
             }
-            _ = try? await send("AT SP \(proto)", timeoutMs: 1200)
         }
 
         // Capability Probe
