@@ -122,5 +122,31 @@ export function downloadCSV(csvContent: string, filename: string): void {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/**
+ * Uses the native Web Share Sheet (e.g. iOS / Bluefy "Save to Files") when supported,
+ * falling back to browser file download on desktop.
+ */
+export async function shareOrDownloadCSV(csvContent: string, filename: string): Promise<'shared' | 'downloaded'> {
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File !== 'undefined') {
+    try {
+      const file = new File([csvContent], filename, { type: 'text/csv' });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: filename,
+        });
+        return 'shared';
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return 'shared';
+      }
+      // Fall back to direct download if Web Share fails
+    }
+  }
+  downloadCSV(csvContent, filename);
+  return 'downloaded';
 }

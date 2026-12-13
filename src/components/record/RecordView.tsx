@@ -25,6 +25,7 @@ export const RecordView: React.FC = () => {
     recordedSamplesCount,
     startRecording,
     stopRecording,
+    deleteRecording,
     exportRecordingCSV,
   } = useBLE();
 
@@ -32,6 +33,7 @@ export const RecordView: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [hasInitialized, setHasInitialized] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   const dashboardIds = useMemo(
     () => new Set(widgets.map((w) => w.signalSourceId)),
@@ -221,12 +223,16 @@ export const RecordView: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {!isRecording && recordedSamplesCount > 0 && (
                 <button
-                  onClick={exportRecordingCSV}
-                  aria-label="Download last CSV recording"
+                  onClick={async () => {
+                    const res = await exportRecordingCSV();
+                    if (res === 'shared') setExportNotice('Opened Share Sheet to save CSV.');
+                    else if (res === 'downloaded') setExportNotice('CSV file downloaded.');
+                  }}
+                  aria-label="Share or save last CSV recording"
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    color: 'var(--text-muted)',
+                    color: 'var(--accent)',
                     padding: 6,
                     cursor: 'pointer',
                     display: 'inline-flex',
@@ -238,10 +244,19 @@ export const RecordView: React.FC = () => {
 
               <button
                 disabled={!isRecording && selectedIds.size === 0}
-                onClick={() => {
+                onClick={async () => {
                   if (isRecording) {
                     stopRecording();
+                    const res = await exportRecordingCSV();
+                    if (res === 'shared') {
+                      setExportNotice('Recording stopped. Opened Share Sheet to save CSV.');
+                    } else if (res === 'downloaded') {
+                      setExportNotice('Recording stopped. CSV file downloaded.');
+                    } else {
+                      setExportNotice('Recording stopped (no samples captured yet).');
+                    }
                   } else {
+                    setExportNotice(null);
                     startRecording(Array.from(selectedIds));
                   }
                 }}
@@ -261,6 +276,61 @@ export const RecordView: React.FC = () => {
               </button>
             </div>
           </div>
+
+          {!isRecording && (recordedSamplesCount > 0 || exportNotice) && (
+            <div
+              className="ios-row"
+              style={{
+                backgroundColor: 'var(--elevated)',
+                fontSize: 12,
+                color: 'var(--text-muted)',
+              }}
+            >
+              <span>
+                {exportNotice ||
+                  `${recordedSamplesCount} sample${recordedSamplesCount === 1 ? '' : 's'} captured (${formatElapsed(recordingDuration)})`}
+              </span>
+              {recordedSamplesCount > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+                  <button
+                    onClick={async () => {
+                      const res = await exportRecordingCSV();
+                      if (res === 'shared') setExportNotice('Opened Share Sheet to save CSV.');
+                      else if (res === 'downloaded') setExportNotice('CSV file downloaded.');
+                    }}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--accent)',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    Save / Share
+                  </button>
+                  <button
+                    onClick={() => {
+                      deleteRecording();
+                      setExportNotice(null);
+                    }}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--critical)',
+                      fontSize: 12,
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Signals List */}

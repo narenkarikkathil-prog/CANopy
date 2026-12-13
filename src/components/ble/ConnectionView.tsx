@@ -11,12 +11,12 @@ import {
   IconUsb,
   IconWifiOff,
 } from '@tabler/icons-react';
-import { useBLE } from '../../context/BLEContext';
+import { MAX_POLLING_RATE_HZ, useBLE } from '../../context/BLEContext';
 import { useSettings } from '../../context/SettingsContext';
 import type { ConnectionType } from '../../types/ble';
 import { ATConsoleModal } from './ATConsoleModal';
 
-const RATE_PRESETS = [2, 5, 10, 15, 20];
+const RATE_PRESETS = [2, 5, 10, 15, 20, MAX_POLLING_RATE_HZ];
 
 interface ConnectionViewProps {
   isModal?: boolean;
@@ -356,13 +356,14 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ isModal, onClose
             <div className="ios-segmented">
               {RATE_PRESETS.map((hz) => {
                 const active = pollingRateHz === hz;
+                const isMax = hz >= MAX_POLLING_RATE_HZ;
                 return (
                   <button
                     key={hz}
                     onClick={() => setPollingRateHz(hz, true)}
                     className={`ios-segmented-btn ${active ? 'is-active' : ''}`}
                   >
-                    {hz} Hz
+                    {isMax ? 'Max' : `${hz} Hz`}
                   </button>
                 );
               })}
@@ -373,7 +374,8 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ isModal, onClose
             <div className="ios-row">
               <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Achieved vs Requested</span>
               <span className="tabular-nums" style={{ fontSize: 13, fontWeight: 500 }}>
-                {actualRateHz.toFixed(1)} / {pollingRateHz} Hz
+                {actualRateHz.toFixed(1)} /{' '}
+                {pollingRateHz >= MAX_POLLING_RATE_HZ ? 'Max' : `${pollingRateHz} Hz`}
               </span>
             </div>
           )}
@@ -391,7 +393,9 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ isModal, onClose
               color: 'var(--text-primary)',
             }}
           >
-            <span style={{ fontSize: 15 }}>Custom rate ({pollingRateHz} Hz)</span>
+            <span style={{ fontSize: 15 }}>
+              Custom rate ({pollingRateHz >= MAX_POLLING_RATE_HZ ? 'Max' : `${pollingRateHz} Hz`})
+            </span>
             {showAdvancedRate ? (
               <IconChevronDown size={18} color="var(--text-muted)" />
             ) : (
@@ -406,12 +410,15 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ isModal, onClose
                 min={1}
                 max={30}
                 step={1}
-                value={pollingRateHz}
+                value={pollingRateHz >= MAX_POLLING_RATE_HZ ? 30 : pollingRateHz}
                 onChange={(e) => setPollingRateHz(Number(e.target.value), true)}
                 style={{ accentColor: 'var(--accent)', width: '100%' }}
               />
               <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                Requested: {pollingRateHz} req/s
+                Requested:{' '}
+                {pollingRateHz >= MAX_POLLING_RATE_HZ
+                  ? 'Max (uncapped)'
+                  : `${pollingRateHz} req/s`}
               </div>
             </div>
           )}

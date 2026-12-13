@@ -15,8 +15,10 @@ import { VEHICLE_DEFINITIONS } from '../data/defaultVehicles';
 import {
   type TelemetrySample,
   generateTelemetryCSV,
-  downloadCSV,
+  shareOrDownloadCSV,
 } from '../services/telemetryRecorder';
+
+export const MAX_POLLING_RATE_HZ = 999;
 
 interface BLEContextType {
   status: BLEConnectionStatus;
@@ -66,7 +68,7 @@ interface BLEContextType {
   stopRecording: () => void;
   deleteRecording: () => void;
   startNewRecording: () => void;
-  exportRecordingCSV: () => void;
+  exportRecordingCSV: () => Promise<'shared' | 'downloaded' | 'empty'>;
 }
 
 /**
@@ -193,7 +195,7 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const saved = localStorage.getItem('canopy_polling_rate_hz');
       if (saved) {
         const val = parseInt(saved, 10);
-        if (!isNaN(val) && val >= 1 && val <= 40) return val;
+        if (val === MAX_POLLING_RATE_HZ || (!isNaN(val) && val >= 1 && val <= 40)) return val;
       }
     }
     return 10;
@@ -331,7 +333,10 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [isSimulated, connectionType]);
 
   const setPollingRateHz = useCallback((newRate: number, isUserExplicit = true) => {
-    const clamped = Math.max(1, Math.min(40, Math.round(newRate)));
+    const clamped =
+      newRate >= MAX_POLLING_RATE_HZ
+        ? MAX_POLLING_RATE_HZ
+        : Math.max(1, Math.min(40, Math.round(newRate)));
     setPollingRateHzState(clamped);
     pollingRateHzRef.current = clamped;
     if (isUserExplicit) {
@@ -862,9 +867,12 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               }
             }
 
-            const targetBatchIntervalMs = (1000 / Math.max(1, Math.min(40, pollingRateHzRef.current))) * Math.min(2.5, batchSlice.length);
-            const batchDelay = Math.max(8, Math.round(targetBatchIntervalMs - batchDuration));
-            await new Promise((r) => setTimeout(r, batchDelay));
+            if (pollingRateHzRef.current < MAX_POLLING_RATE_HZ) {
+              const targetBatchIntervalMs =
+                (1000 / Math.max(1, Math.min(40, pollingRateHzRef.current))) * Math.min(2.5, batchSlice.length);
+              const batchDelay = Math.max(8, Math.round(targetBatchIntervalMs - batchDuration));
+              await new Promise((r) => setTimeout(r, batchDelay));
+            }
           } catch (batchErr: any) {
             batchingSupported = false;
             addLog('info', `[Polling] Mode 01 batch failed (${batchErr?.message || 'error'}), falling back to single PID queries.`);
@@ -946,21 +954,25 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           }
 
-          // Dynamic delay between commands based on target collection rate (requests/sec)
-          const targetIntervalMs = 1000 / Math.max(1, Math.min(40, pollingRateHzRef.current));
-          const delayNeeded = Math.max(8, Math.round(targetIntervalMs - cmdDuration));
-          await new Promise((r) => setTimeout(r, delayNeeded));
-          if (cancel || runId !== pollRunRef.current) break;
+          // Dynamic delay between commands based on target collection rate (0ms in Max mode)
+          if (pollingRateHzRef.current < MAX_POLLING_RATE_HZ) {
+            const targetIntervalMs = 1000 / Math.max(1, Math.min(40, pollingRateHzRef.current));
+            const delayNeeded = Math.max(8, Math.round(targetIntervalMs - cmdDuration));
+            await new Promise((r) => setTimeout(r, delayNeeded));
+            if (cancel || runId !== pollRunRef.current) break;
+          }
         }
 
         if (mode01Candidates.length > 0 && !decodedAnyMode01) {
           useFunctionalMode01Header = !useFunctionalMode01Header;
         }
 
-        // Small inter-cycle safety delay
-        const cycleDelay = Math.max(10, Math.round(1000 / Math.max(1, pollingRateHzRef.current) / 2));
-        await new Promise((r) => setTimeout(r, cycleDelay));
-        if (cancel || runId !== pollRunRef.current) break;
+        // Small inter-cycle safety delay (skipped in Max mode)
+        if (pollingRateHzRef.current < MAX_POLLING_RATE_HZ) {
+          const cycleDelay = Math.max(10, Math.round(1000 / Math.max(1, pollingRateHzRef.current) / 2));
+          await new Promise((r) => setTimeout(r, cycleDelay));
+          if (cancel || runId !== pollRunRef.current) break;
+        }
       }
     };
 
@@ -1099,11 +1111,11 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 50);
   }, [deleteRecording, startRecording]);
 
-  const exportRecordingCSV = useCallback(() => {
+  const exportRecordingCSV = useCallback(async (): Promise<'shared' | 'downloaded' | 'empty'> => {
     const samples = recordedSamplesRef.current;
     if (samples.length === 0) {
       addLog('info', '[Logger] Cannot export: no telemetry samples recorded.');
-      return;
+      return 'empty';
     }
 
     const csvContent = generateTelemetryCSV(samples, availableCommandsRef.current);
@@ -1111,8 +1123,9 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const vName = (activeVehicle?.name || 'Vehicle').replace(/[^a-zA-Z0-9_-]/g, '_');
     const fileName = `canopy_telemetry_${vName}_${dateStr}.csv`;
 
-    downloadCSV(csvContent, fileName);
-    addLog('info', `[Logger] Exported ${samples.length} telemetry samples to ${fileName}.`);
+    const mode = await shareOrDownloadCSV(csvContent, fileName);
+    addLog('info', `[Logger] ${mode === 'shared' ? 'Shared' : 'Exported'} ${samples.length} telemetry samples (${fileName}).`);
+    return mode;
   }, [activeVehicle, addLog]);
 
   useEffect(() => {
