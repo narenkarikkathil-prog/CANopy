@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Bell,
@@ -9,6 +9,7 @@ import {
   Plus,
   Radio,
   Ruler,
+  Stethoscope,
   Trash2,
 } from 'lucide-react';
 import type { AlertOperator } from '../../../shared/types';
@@ -23,6 +24,7 @@ import {
 
 interface SettingsViewProps {
   onNavigateToStream?: () => void;
+  onNavigateToDiagnostics?: () => void;
 }
 
 const CUSTOM_CATEGORIES: Array<{ cat: UnitCategory; label: string; options: string[] }> = [
@@ -33,7 +35,10 @@ const CUSTOM_CATEGORIES: Array<{ cat: UnitCategory; label: string; options: stri
   { cat: 'distance', label: 'Distance', options: ['km', 'mi', 'm', 'ft'] },
 ];
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigateToStream }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  onNavigateToStream,
+  onNavigateToDiagnostics,
+}) => {
   const { activeVehicle } = useVehicle();
   const {
     unitSystem,
@@ -46,7 +51,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigateToStream }
     addAlertRule,
     removeAlertRule,
     openLogsFolder,
+    logsDir,
+    fetchLogsDir,
+    selectLogsDir,
+    resetLogsDir,
+    loggerStatus,
   } = useTelemetryStore();
+
+  useEffect(() => {
+    void fetchLogsDir();
+  }, [fetchLogsDir]);
   const { theme, setTheme, density, setDensity, pushToast } = useWorkspaceStore();
 
   const defaultSig = activeVehicle.commands[0];
@@ -292,11 +306,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigateToStream }
             <h3 className="connection-title" style={{ fontSize: 15 }}>Data &amp; Logs</h3>
           </div>
           <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-            All CSV logs, vehicle profiles, and layout presets are stored locally on your machine.
+            CSV recordings save to <span className="mono">{logsDir ?? 'Desktop/CSVRecordings'}</span> by default.
           </p>
-          <button type="button" className="btn-secondary-cream" style={{ alignSelf: 'flex-start' }} onClick={() => void openLogsFolder()}>
-            Open Logs Folder
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button
+              type="button"
+              className="btn-secondary-cream"
+              disabled={loggerStatus.isRecording}
+              onClick={async () => {
+                const next = await selectLogsDir();
+                if (next) pushToast(`Recordings folder set to ${next}`, 'success');
+              }}
+            >
+              Choose Folder
+            </button>
+            <button type="button" className="btn-secondary-cream" onClick={() => void openLogsFolder()}>
+              Open Logs Folder
+            </button>
+            <button
+              type="button"
+              className="btn-secondary-cream"
+              disabled={loggerStatus.isRecording}
+              onClick={async () => {
+                await resetLogsDir();
+                pushToast('Recordings folder reset to Desktop/CSVRecordings', 'success');
+              }}
+            >
+              Reset Default
+            </button>
+          </div>
         </section>
 
         <section className="connection-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -319,16 +357,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigateToStream }
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
             CANopy Desktop v0.1.0 · Local OBD-II &amp; CAN Telemetry
           </div>
-          {onNavigateToStream && (
-            <button
-              type="button"
-              className="btn-secondary-cream"
-              style={{ alignSelf: 'flex-start' }}
-              onClick={onNavigateToStream}
-            >
-              <Radio size={14} strokeWidth={1.5} /> Developer &amp; Stream <ArrowRight size={13} />
-            </button>
-          )}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {onNavigateToDiagnostics && (
+              <button
+                type="button"
+                className="btn-secondary-cream"
+                onClick={onNavigateToDiagnostics}
+              >
+                <Stethoscope size={14} strokeWidth={1.5} /> Vehicle Diagnostics <ArrowRight size={13} />
+              </button>
+            )}
+            {onNavigateToStream && (
+              <button
+                type="button"
+                className="btn-secondary-cream"
+                onClick={onNavigateToStream}
+              >
+                <Radio size={14} strokeWidth={1.5} /> Developer &amp; Stream <ArrowRight size={13} />
+              </button>
+            )}
+          </div>
         </section>
       </div>
     </div>

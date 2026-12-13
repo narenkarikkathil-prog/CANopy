@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconArrowDown,
   IconArrowUp,
@@ -62,6 +62,11 @@ export const ApiStreamView: React.FC = () => {
   const [signalSearch, setSignalSearch] = useState('');
   const [pickerTab, setPickerTab] = useState<'library' | 'custom'>('library');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const lastConnectedIpRef = useRef<string>('192.168.1.100');
+
+  const trimmedUdpHost = config.udpHost.trim().toLowerCase();
+  const udpMode: 'local' | 'connected' =
+    trimmedUdpHost === '127.0.0.1' || trimmedUdpHost === 'localhost' ? 'local' : 'connected';
 
   // Load initial config from main process and seed from active dashboard signals when empty
   useEffect(() => {
@@ -250,9 +255,10 @@ export const ApiStreamView: React.FC = () => {
       .map((c, i) => `        "${c.name}": round(ch${i + 1}, 3),`)
       .join('\n');
 
+    const listenHost = udpMode === 'connected' ? '0.0.0.0' : config.udpHost;
     const pyUdpBin = `import socket, struct
 
-UDP_IP = "${config.udpHost}"
+UDP_IP = "${listenHost}"  # Target set in CANopy: ${config.udpHost}
 UDP_PORT = ${config.udpPort}
 FMT = "${structFmt}"  # ${totalFloats} little-endian ${isF64 ? 'float64' : 'float32'} (${totalBytes} bytes)
 
@@ -272,8 +278,8 @@ ${printMap || '        # Select channels in CANopy'}
     const pyUdpJson = `import json, socket
 
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-sock.bind(("${config.udpHost}", ${config.udpPort}))
-print("Listening for CANopy JSON UDP on ${config.udpHost}:${config.udpPort}...")
+sock.bind(("${listenHost}", ${config.udpPort}))  # Target set in CANopy: ${config.udpHost}
+print("Listening for CANopy JSON UDP on ${listenHost}:${config.udpPort}...")
 
 while True:
     data, _ = sock.recvfrom(65535)
@@ -514,13 +520,47 @@ MATLAB Command-Line Quick Test:
 
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11, color: 'var(--muted)' }}>
-              <span>Host</span>
+              <span>Mode</span>
+              <select
+                className="styled-select"
+                style={{ width: 'auto', flex: 'none' }}
+                value={udpMode}
+                onChange={(e) => {
+                  const nextMode = e.target.value as 'local' | 'connected';
+                  if (nextMode === 'local') {
+                    if (udpMode === 'connected' && config.udpHost.trim()) {
+                      lastConnectedIpRef.current = config.udpHost.trim();
+                    }
+                    void persistConfig({ ...config, udpHost: '127.0.0.1' });
+                  } else {
+                    void persistConfig({
+                      ...config,
+                      udpHost: lastConnectedIpRef.current || '192.168.1.100',
+                    });
+                  }
+                }}
+                aria-label="UDP Connection Mode"
+              >
+                <option value="local">Local (Same Laptop)</option>
+                <option value="connected">Connected (Ethernet / Wi-Fi)</option>
+              </select>
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11, color: 'var(--muted)' }}>
+              <span>{udpMode === 'local' ? 'Target IP (Local)' : 'Target IP (Remote)'}</span>
               <input
                 type="text"
                 className="styled-input mono"
-                style={{ width: 124, flex: 'none' }}
+                style={{ width: 132, flex: 'none' }}
                 value={config.udpHost}
-                onChange={(e) => void persistConfig({ ...config, udpHost: e.target.value })}
+                placeholder={udpMode === 'local' ? '127.0.0.1' : '192.168.1.100'}
+                onChange={(e) => {
+                  const nextHost = e.target.value;
+                  const norm = nextHost.trim().toLowerCase();
+                  if (norm && norm !== '127.0.0.1' && norm !== 'localhost') {
+                    lastConnectedIpRef.current = nextHost.trim();
+                  }
+                  void persistConfig({ ...config, udpHost: nextHost });
+                }}
                 aria-label="UDP Target IP"
               />
             </label>

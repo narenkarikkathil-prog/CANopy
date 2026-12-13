@@ -38,6 +38,10 @@ export class SessionLogger {
     };
   }
 
+  public setOutputDir(outputDir: string): void {
+    this.config.outputDir = outputDir;
+  }
+
   public getStatus(): LoggerStatus {
     return {
       isRecording: this.isRecording,

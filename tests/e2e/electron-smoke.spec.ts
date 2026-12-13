@@ -38,7 +38,10 @@ test('Electron app opens every screen, connects Simulator, adds widget, records 
     await window.getByRole('button', { name: 'Signals', exact: true }).click();
     await expect(window.getByRole('button', { name: 'Signal Library' })).toBeVisible();
 
-    await window.getByRole('button', { name: 'Diagnostics', exact: true }).click();
+    await window.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(window.getByRole('heading', { name: /Appearance & Density/i })).toBeVisible();
+
+    await window.getByRole('button', { name: /Vehicle Diagnostics/i }).click();
     await expect(window.getByRole('heading', { name: 'Vehicle Diagnostics' })).toBeVisible();
 
     await window.getByRole('button', { name: 'Record & Replay', exact: true }).click();
@@ -46,9 +49,6 @@ test('Electron app opens every screen, connects Simulator, adds widget, records 
 
     await window.getByRole('button', { name: 'Developer', exact: true }).click();
     await expect(window.getByText('Stream Channel Mapper')).toBeVisible();
-
-    await window.getByRole('button', { name: 'Settings', exact: true }).click();
-    await expect(window.getByRole('heading', { name: /Appearance & Density/i })).toBeVisible();
 
     await window.getByRole('button', { name: 'Help', exact: true }).click();
     await expect(window.locator('main')).toBeVisible();

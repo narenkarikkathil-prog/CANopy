@@ -59,7 +59,7 @@ function formatChannelLabel(ch: string): string {
 }
 
 export const ReplayView: React.FC = () => {
-  const { loggerStatus, startRecording, stopRecording, addMarker, openLogsFolder } =
+  const { loggerStatus, startRecording, stopRecording, addMarker, openLogsFolder, logsDir, fetchLogsDir, selectLogsDir } =
     useTelemetryStore();
   const pushToast = useWorkspaceStore((s) => s.pushToast);
 
@@ -92,8 +92,12 @@ export const ReplayView: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    void fetchLogsDir();
+  }, [fetchLogsDir]);
+
+  useEffect(() => {
     void refreshRecent();
-  }, [refreshRecent, loggerStatus.isRecording]);
+  }, [refreshRecent, loggerStatus.isRecording, logsDir]);
 
   // Playback timer
   useEffect(() => {
@@ -235,7 +239,9 @@ export const ReplayView: React.FC = () => {
           <p className="connection-subtitle" style={{ marginTop: 2 }}>
             {loggerStatus.isRecording
               ? `Recording active · ${loggerStatus.sampleCount} samples (${(loggerStatus.bytesWritten / 1024).toFixed(1)} KB)`
-              : 'Record live telemetry to CSV in your local logs folder'}
+              : logsDir
+                ? `Saving CSV recordings to: ${logsDir}`
+                : 'Record live telemetry to CSV in Desktop/CSVRecordings'}
           </p>
         </div>
 
@@ -280,9 +286,23 @@ export const ReplayView: React.FC = () => {
           <button
             type="button"
             className="btn-secondary-cream"
+            disabled={loggerStatus.isRecording}
+            title={loggerStatus.isRecording ? 'Stop recording before changing folder' : 'Choose recordings folder'}
+            onClick={async () => {
+              const nextDir = await selectLogsDir();
+              if (nextDir) {
+                pushToast(`Recordings folder set to ${nextDir}`, 'success');
+              }
+            }}
+          >
+            Choose Folder
+          </button>
+          <button
+            type="button"
+            className="btn-secondary-cream"
             onClick={() => void openLogsFolder()}
           >
-            <FolderOpen size={14} strokeWidth={1.5} /> Logs Folder
+            <FolderOpen size={14} strokeWidth={1.5} /> Open Folder
           </button>
         </div>
       </section>

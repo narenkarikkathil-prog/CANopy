@@ -23,6 +23,9 @@ export const IPC_CHANNELS = {
   ADD_LOG_MARKER: 'canopy:add-log-marker',
   LOGGER_STATUS: 'canopy:logger-status',
   OPEN_LOGS_FOLDER: 'canopy:open-logs-folder',
+  GET_LOGS_DIR: 'canopy:get-logs-dir',
+  SELECT_LOGS_DIR: 'canopy:select-logs-dir',
+  RESET_LOGS_DIR: 'canopy:reset-logs-dir',
   LIST_LOGS: 'canopy:list-logs',
   READ_LOG: 'canopy:read-log',
 

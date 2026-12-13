@@ -1,6 +1,6 @@
-import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
 import { IPC_CHANNELS } from '../shared/channels';
@@ -189,7 +189,8 @@ function registerIpcHandlers(
   engine: TelemetryEngine,
   logger: SessionLogger,
   streams: StreamServer,
-  logsDir: string,
+  getLogsDir: () => string,
+  setLogsDir: (dir: string | null) => string,
   extensionsDir: string
 ): void {
   manager.on('status', (status: ConnectionStatusSnapshot) => {
@@ -282,9 +283,26 @@ function registerIpcHandlers(
   });
   ipcMain.handle(IPC_CHANNELS.LOGGER_STATUS, () => logger.getStatus());
   ipcMain.handle(IPC_CHANNELS.OPEN_LOGS_FOLDER, async () => {
-    await shell.openPath(logsDir);
+    const dir = getLogsDir();
+    mkdirSync(dir, { recursive: true });
+    await shell.openPath(dir);
   });
+  ipcMain.handle(IPC_CHANNELS.GET_LOGS_DIR, () => getLogsDir());
+  ipcMain.handle(IPC_CHANNELS.SELECT_LOGS_DIR, async () => {
+    const win = mainWindow ?? BrowserWindow.getFocusedWindow() ?? undefined;
+    const opts: Electron.OpenDialogOptions = {
+      title: 'Select CSV Recordings Folder',
+      defaultPath: getLogsDir(),
+      properties: ['openDirectory', 'createDirectory'],
+    };
+    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+    if (res.canceled || res.filePaths.length === 0) return null;
+    const chosen = res.filePaths[0];
+    return setLogsDir(chosen);
+  });
+  ipcMain.handle(IPC_CHANNELS.RESET_LOGS_DIR, () => setLogsDir(null));
   ipcMain.handle(IPC_CHANNELS.LIST_LOGS, () => {
+    const logsDir = getLogsDir();
     try {
       return readdirSync(logsDir)
         .filter((f) => f.toLowerCase().endsWith('.csv'))
@@ -327,7 +345,7 @@ function registerIpcHandlers(
   });
   ipcMain.handle(IPC_CHANNELS.READ_LOG, (_e, fileName: unknown) => {
     const safeName = basename(z.string().min(1).max(255).parse(fileName));
-    return readFileSync(join(logsDir, safeName), 'utf8');
+    return readFileSync(join(getLogsDir(), safeName), 'utf8');
   });
 
   ipcMain.handle(IPC_CHANNELS.SET_STREAM_CONFIG, (_e, cfg: unknown) => {
@@ -357,20 +375,64 @@ function registerIpcHandlers(
 void app.whenReady().then(() => {
   const userData = app.getPath('userData');
   const settingsPath = join(userData, 'connection-settings.json');
-  const logsDir = join(userData, 'logs');
+  const recordingSettingsPath = join(userData, 'recording-settings.json');
+  const defaultLogsDir = join(app.getPath('desktop'), 'CSVRecordings');
   const extensionsDir = join(userData, 'extensions');
 
+  const loadSavedLogsDir = (): string => {
+    try {
+      if (existsSync(recordingSettingsPath)) {
+        const parsed = JSON.parse(readFileSync(recordingSettingsPath, 'utf8')) as {
+          logsDir?: unknown;
+        };
+        if (typeof parsed.logsDir === 'string' && parsed.logsDir.trim().length > 0) {
+          return parsed.logsDir.trim();
+        }
+      }
+    } catch {
+      // fall back to default
+    }
+    return defaultLogsDir;
+  };
+
+  let activeLogsDir = loadSavedLogsDir();
+  try {
+    mkdirSync(activeLogsDir, { recursive: true });
+  } catch {
+    activeLogsDir = defaultLogsDir;
+    mkdirSync(activeLogsDir, { recursive: true });
+  }
+
   transportManager = new TransportManager(settingsPath);
-  sessionLogger = new SessionLogger(logsDir);
+  sessionLogger = new SessionLogger(activeLogsDir);
   streamServer = new StreamServer();
   telemetryEngine = new TelemetryEngine(transportManager, sessionLogger, streamServer);
+
+  const getLogsDir = (): string => activeLogsDir;
+  const setLogsDir = (nextDir: string | null): string => {
+    const target = nextDir && nextDir.trim().length > 0 ? nextDir.trim() : defaultLogsDir;
+    mkdirSync(target, { recursive: true });
+    activeLogsDir = target;
+    sessionLogger?.setOutputDir(target);
+    try {
+      writeFileSync(
+        recordingSettingsPath,
+        JSON.stringify({ logsDir: nextDir ? target : null }, null, 2),
+        'utf8'
+      );
+    } catch {
+      // ignore persistence errors
+    }
+    return target;
+  };
 
   registerIpcHandlers(
     transportManager,
     telemetryEngine,
     sessionLogger,
     streamServer,
-    logsDir,
+    getLogsDir,
+    setLogsDir,
     extensionsDir
   );
   createWindow();

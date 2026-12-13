@@ -107,7 +107,10 @@ export const AppContent: React.FC = () => {
             {activeTab === 'diagnostics' && <DiagnosticsView />}
             {activeTab === 'replay' && <ReplayView />}
             {activeTab === 'settings' && (
-              <SettingsView onNavigateToStream={() => setActiveTab('stream')} />
+              <SettingsView
+                onNavigateToStream={() => setActiveTab('stream')}
+                onNavigateToDiagnostics={() => setActiveTab('diagnostics')}
+              />
             )}
             {activeTab === 'help' && (
               <HelpView onNavigateToStream={() => setActiveTab('stream')} />

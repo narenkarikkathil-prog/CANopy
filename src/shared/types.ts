@@ -288,6 +288,9 @@ export interface CanopyBridgeAPI {
   addLogMarker: (label: string) => Promise<LoggerStatus>;
   getLoggerStatus: () => Promise<LoggerStatus>;
   openLogsFolder: () => Promise<void>;
+  getLogsDir: () => Promise<string>;
+  selectLogsDir: () => Promise<string | null>;
+  resetLogsDir: () => Promise<string>;
   listRecentLogs: () => Promise<RecentLogEntry[]>;
   readLogFile: (fileName: string) => Promise<string>;
 

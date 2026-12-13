@@ -94,7 +94,7 @@ export const HelpView: React.FC<HelpViewProps> = ({ onNavigateToStream }) => {
       </section>
 
       {/* Developer Quickstart */}
-      {matches('python matlab simulink udp json binary wifi lan firewall websocket rest api stream developer') && (
+      {matches('python matlab simulink udp json binary wifi ethernet local connected lan firewall websocket rest api stream developer') && (
         <section className="connection-card">
           <div className="connection-card-header" style={{ marginBottom: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -117,9 +117,9 @@ export const HelpView: React.FC<HelpViewProps> = ({ onNavigateToStream }) => {
               </p>
             </div>
             <div>
-              <strong style={{ color: 'var(--text)' }}>UDP over Wi-Fi (LAN)</strong>
+              <strong style={{ color: 'var(--text)' }}>UDP Modes: Local vs. Connected (Ethernet / Wi-Fi)</strong>
               <p style={{ marginTop: 4 }}>
-                Set <strong>UDP Host</strong> to the receiving device&rsquo;s unicast Wi-Fi IP (e.g. <code>192.168.1.42</code>—not a broadcast address like <code>255.255.255.255</code>). On the receiver, bind to <code>0.0.0.0</code> on the same port (e.g. <code>5000</code>) and allow inbound UDP through the firewall. Requires the Electron desktop app.
+                In <strong>Developer → UDP Real-Time Stream</strong>, choose <strong>Local (Same Laptop)</strong> to default the target IP to <code>127.0.0.1</code> for Python, MATLAB, or Simulink running on this machine, or <strong>Connected (Ethernet / Wi-Fi)</strong> to default to a LAN IP (<code>192.168.1.100</code>) for streaming to another laptop. You can manually edit the <strong>Target IP</strong> at any time to match the receiving laptop&rsquo;s unicast IPv4 address (e.g. <code>192.168.1.42</code> on Wi-Fi or a static Ethernet IP—not <code>255.255.255.255</code>). On the receiver, bind to <code>0.0.0.0</code> on the same port (e.g. <code>5000</code>) and allow inbound UDP through the firewall.
               </p>
             </div>
             <div>

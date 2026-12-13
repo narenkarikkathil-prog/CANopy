@@ -9,7 +9,6 @@ import {
   Play,
   Radio,
   Settings,
-  Stethoscope,
   type LucideIcon,
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/useWorkspaceStore';
@@ -40,7 +39,6 @@ const NAV_ITEMS: NavItemConfig[] = [
   { id: 'commands', label: 'Signals', icon: Database },
   { id: 'replay', label: 'Record & Replay', icon: Play },
   { id: 'ble', label: 'Connection', icon: Bluetooth },
-  { id: 'diagnostics', label: 'Diagnostics', icon: Stethoscope },
   { id: 'stream', label: 'Developer', icon: Radio },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'help', label: 'Help', icon: HelpCircle },

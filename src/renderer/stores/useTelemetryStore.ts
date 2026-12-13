@@ -71,6 +71,10 @@ interface TelemetryStoreState {
   stopRecording: () => Promise<void>;
   addMarker: (label: string) => Promise<void>;
   openLogsFolder: () => Promise<void>;
+  logsDir: string | null;
+  fetchLogsDir: () => Promise<void>;
+  selectLogsDir: () => Promise<string | null>;
+  resetLogsDir: () => Promise<void>;
 
   updateStreamConfig: (cfg: StreamConfig) => Promise<void>;
 }
@@ -154,6 +158,7 @@ export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
     if (!api) return () => {};
 
     void api.getLoggerStatus().then((loggerStatus) => set({ loggerStatus }));
+    void api.getLogsDir?.().then((logsDir) => set({ logsDir }));
     void api.getStreamConfig().then((streamConfig) => set({ streamConfig }));
     void api.setAlertRules(get().alertRules);
 
@@ -319,6 +324,27 @@ export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
     if (!api) return;
     const status = await api.addLogMarker(label);
     set({ loggerStatus: status });
+  },
+
+  logsDir: null,
+
+  fetchLogsDir: async () => {
+    const dir = await window.canopy?.getLogsDir?.();
+    if (typeof dir === 'string') set({ logsDir: dir });
+  },
+
+  selectLogsDir: async () => {
+    const dir = await window.canopy?.selectLogsDir?.();
+    if (typeof dir === 'string') {
+      set({ logsDir: dir });
+      return dir;
+    }
+    return null;
+  },
+
+  resetLogsDir: async () => {
+    const dir = await window.canopy?.resetLogsDir?.();
+    if (typeof dir === 'string') set({ logsDir: dir });
   },
 
   openLogsFolder: async () => {
