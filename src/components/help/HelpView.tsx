@@ -90,6 +90,7 @@ export const HelpView: React.FC<HelpViewProps> = ({
     setUnitPreference,
     layoutMode,
     setLayoutMode,
+    isDesktopLayout,
   } = useSettings();
   const { clearAllUnitOverrides } = useWidgets();
 
@@ -192,6 +193,25 @@ export const HelpView: React.FC<HelpViewProps> = ({
             }}
           />
         </div>
+
+        {/* iOS Bluefy + BLE Disclaimer (shown in iOS/Mobile mode) */}
+        {!isDesktopLayout && (
+          <div
+            className="ios-card-group"
+            style={{
+              padding: '12px 14px',
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--accent)',
+              fontSize: 13,
+              lineHeight: 1.45,
+              color: 'var(--text-primary)',
+            }}
+          >
+            <strong>iOS Web Disclaimer:</strong> Only works with{' '}
+            <strong>BLE (Bluetooth Low Energy)</strong> adapters and will only work through the{' '}
+            <strong>Bluefy</strong> browser on iOS.
+          </div>
+        )}
 
         {/* Settings */}
         {showSettings && (

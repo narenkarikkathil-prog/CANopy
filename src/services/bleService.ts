@@ -324,6 +324,9 @@ export class BLEService implements OBDTransport {
           try {
             for (let i = 0; i < data.length; i += CHUNK_SIZE) {
               const chunk = data.slice(i, i + CHUNK_SIZE);
+              if (i > 0) {
+                await new Promise((r) => setTimeout(r, 12));
+              }
               const props = char?.properties;
               if (props?.writeWithoutResponse && typeof char?.writeValueWithoutResponse === 'function') {
                 await char.writeValueWithoutResponse(chunk);

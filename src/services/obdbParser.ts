@@ -154,6 +154,7 @@ export function validateCommandSafety(modePid: string): { allowed: boolean; reas
       upper === 'AT H1' ||
       upper === 'AT H0' ||
       upper.startsWith('AT SH') ||
+      upper.startsWith('AT CP') ||
       upper.startsWith('AT CRA') ||
       upper.startsWith('AT ST') ||
       upper.startsWith('AT AT')

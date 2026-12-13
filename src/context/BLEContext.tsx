@@ -790,7 +790,8 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : '7E0';
 
         if (batchingSupported && mode01Candidates.length >= 2) {
-          const batchSlice = mode01Candidates.slice(0, 6);
+          // Max 5 PIDs ("01 AA BB CC DD EE\r" = 18 bytes) so it fits in a single 20-byte BLE GATT packet
+          const batchSlice = mode01Candidates.slice(0, 5);
           const pidsOnly = batchSlice.map((c) => c.modePid.slice(2).toUpperCase());
           const batchedWireCmd = `01 ${pidsOnly.join(' ')}`;
 
@@ -866,25 +867,7 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             await new Promise((r) => setTimeout(r, batchDelay));
           } catch (batchErr: any) {
             batchingSupported = false;
-            if (batchErr.message && batchErr.message.includes('Timeout')) {
-              consecutiveTimeouts++;
-              if (consecutiveTimeouts >= 3) {
-                addLog('info', '[Polling] 3 consecutive timeouts. Running re-sync (\\r)...');
-                try {
-                  await service.sendCommand('\r', 1000);
-                  consecutiveTimeouts = 0;
-                  addLog('info', '[Polling] Re-sync successful.');
-                } catch {
-                  addLog('error', '[Polling] Re-sync failed after 3 timeouts. Connection lost.');
-                  if (typeof (service as any).handleLost === 'function') {
-                    await (service as any).handleLost('3 consecutive command timeouts and re-sync failed');
-                  } else {
-                    disconnect();
-                  }
-                  break;
-                }
-              }
-            }
+            addLog('info', `[Polling] Mode 01 batch failed (${batchErr?.message || 'error'}), falling back to single PID queries.`);
           }
         }
 

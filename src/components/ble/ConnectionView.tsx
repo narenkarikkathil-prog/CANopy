@@ -188,6 +188,30 @@ export const ConnectionView: React.FC<ConnectionViewProps> = ({ isModal, onClose
               </div>
             )}
 
+            {/* iOS Mobile Mode Bluefy + BLE-only Disclaimer */}
+            {!isDesktopLayout && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 8,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--text-primary)',
+                  fontSize: 12,
+                  lineHeight: 1.45,
+                }}
+              >
+                <IconInfoCircle size={16} color="var(--accent)" style={{ flexShrink: 0, marginTop: 1 }} />
+                <div>
+                  <strong>iOS Web Disclaimer:</strong> Only works with{' '}
+                  <strong>BLE (Bluetooth Low Energy)</strong> adapters and will only work through
+                  the <strong>Bluefy</strong> browser on iOS.
+                </div>
+              </div>
+            )}
+
             {/* Desktop Mode Transport Selector (BLE + BT Classic + USB) */}
             {isDesktopLayout && status !== 'connected' && !isSimulated && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
