@@ -224,17 +224,7 @@ export function formatTelemetryValue(
     return '—';
   }
 
-  // 1. Explicit sigFigs
-  if (config?.sigFigs && config.sigFigs !== 'auto') {
-    return formatWithSigFigs(value, config.sigFigs);
-  }
-
-  // 2. Explicit decimalPlaces
-  if (config?.decimalPlaces !== undefined && config.decimalPlaces !== 'auto') {
-    return formatWithDecimals(value, config.decimalPlaces);
-  }
-
-  // 3. Combined precision option
+  // Combined precision option
   if (config?.precision && config.precision !== 'auto') {
     switch (config.precision) {
       case 'sig2':
@@ -249,8 +239,6 @@ export function formatTelemetryValue(
         return formatWithDecimals(value, 1);
       case 'dec2':
         return formatWithDecimals(value, 2);
-      case 'dec3':
-        return formatWithDecimals(value, 3);
     }
   }
 
@@ -349,7 +337,7 @@ export function resolveDisplayValueAndUnit(
   config?: Partial<WidgetConfig>,
   sourceUnit?: string
 ): { displayVal: number | null; formatted: string; unit: string } {
-  const converted = convertTelemetryValue(rawVal, sourceUnit, config?.unitOverride);
+  const converted = convertTelemetryValue(rawVal, sourceUnit, config?.unitOverride ?? undefined);
   const formatted = formatTelemetryValue(converted.value, config);
   return {
     displayVal: converted.value,

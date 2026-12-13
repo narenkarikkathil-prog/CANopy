@@ -1,48 +1,104 @@
 import React, { useState } from 'react';
+import { SettingsProvider, useSettings } from './context/SettingsContext';
 import { VehicleProvider } from './context/VehicleContext';
 import { WidgetProvider } from './context/WidgetContext';
-import { BLEProvider } from './context/BLEContext';
+import { BLEProvider, useBLE } from './context/BLEContext';
 import { AppNav, type NavTab } from './components/layout/AppNav';
-import { TopHeader } from './components/layout/TopHeader';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { CommandsView } from './components/commands/CommandsView';
-import { BLEConnectionView } from './components/ble/BLEConnectionView';
+import { RecordView } from './components/record/RecordView';
+import { ConnectionView } from './components/ble/ConnectionView';
 import { HelpView } from './components/help/HelpView';
+import { GaugeSweepLaunch } from './components/onboarding/GaugeSweepLaunch';
+import { OnboardingTutorialModal } from './components/onboarding/OnboardingTutorialModal';
 
 export const AppContent: React.FC = () => {
+  const { isDesktopLayout, hasCompletedOnboarding, setHasCompletedOnboarding } = useSettings();
+  const { isRecording } = useBLE();
+
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [showSplash, setShowSplash] = useState(true);
+  const [forceFullLaunch, setForceFullLaunch] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
+  const [showConnectionSheet, setShowConnectionSheet] = useState(false);
 
   return (
-    <div className="canopy-app-layout">
-      {/* Responsive Navigation: Bottom Bar on mobile (<640px), Left Sidebar on landscape/tablet/desktop (≥640px) */}
-      <AppNav activeTab={activeTab} onSelectTab={setActiveTab} />
+    <>
+      <div className={`canopy-shell ${isDesktopLayout ? 'canopy-shell--desktop' : 'canopy-shell--mobile'}`}>
+        <AppNav activeTab={activeTab} onSelectTab={setActiveTab} isRecording={isRecording} />
 
-      {/* Main Content Area */}
-      <div className="canopy-main-wrapper">
-        <TopHeader
-          activeTab={activeTab}
-          onNavigateToConnection={() => setActiveTab('ble')}
-        />
-        <main className="canopy-content-container">
-          {activeTab === 'dashboard' && <DashboardView />}
+        <main className="canopy-main">
+          {activeTab === 'dashboard' && (
+            <DashboardView
+              onOpenConnection={() => setShowConnectionSheet(true)}
+              onOpenCommands={() => setActiveTab('commands')}
+            />
+          )}
           {activeTab === 'commands' && <CommandsView />}
-          {activeTab === 'ble' && <BLEConnectionView onNavigateToHelp={() => setActiveTab('help')} />}
-          {activeTab === 'help' && <HelpView />}
+          {activeTab === 'record' && <RecordView />}
+          {activeTab === 'connection' && <ConnectionView />}
+          {activeTab === 'help' && (
+            <HelpView
+              onReplayTutorial={() => setShowTutorial(true)}
+              onReplayLaunchAnimation={() => {
+                setForceFullLaunch(true);
+                setShowSplash(true);
+              }}
+            />
+          )}
         </main>
       </div>
-    </div>
+
+      {showConnectionSheet && (
+        <div className="ios-sheet-backdrop" onClick={() => setShowConnectionSheet(false)}>
+          <div
+            className="ios-sheet"
+            style={{ maxWidth: 620 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ overflowY: 'auto', flex: 1 }}>
+              <ConnectionView isModal onCloseModal={() => setShowConnectionSheet(false)} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showTutorial && (
+        <OnboardingTutorialModal
+          onComplete={() => {
+            setHasCompletedOnboarding(true);
+            setShowTutorial(false);
+          }}
+        />
+      )}
+
+      {showSplash && (
+        <GaugeSweepLaunch
+          forceFull={forceFullLaunch}
+          onFinished={() => {
+            setShowSplash(false);
+            setForceFullLaunch(false);
+            if (!hasCompletedOnboarding) {
+              setShowTutorial(true);
+            }
+          }}
+        />
+      )}
+    </>
   );
 };
 
 export const App: React.FC = () => {
   return (
-    <VehicleProvider>
-      <WidgetProvider>
-        <BLEProvider>
-          <AppContent />
-        </BLEProvider>
-      </WidgetProvider>
-    </VehicleProvider>
+    <SettingsProvider>
+      <VehicleProvider>
+        <WidgetProvider>
+          <BLEProvider>
+            <AppContent />
+          </BLEProvider>
+        </WidgetProvider>
+      </VehicleProvider>
+    </SettingsProvider>
   );
 };
 

@@ -7,7 +7,7 @@ import { MockBLEService } from '../services/mockBleService';
 import type { AdapterCapabilities } from '../services/adapterInit';
 import { useVehicle } from './VehicleContext';
 import { useWidgets } from './WidgetContext';
-import { parseAndEvaluateResponse, isUnsupportedResponse } from '../services/obdParser';
+import { parseAndEvaluateResponse, isUnsupportedResponse, extractPayloads } from '../services/obdParser';
 import { validateCommandSafety, decodeOBDbSignal } from '../services/obdbParser';
 import { evaluateFormula } from '../services/formulaParser';
 import { findCommandForWidget } from '../services/widgetResolver';
@@ -60,7 +60,9 @@ interface BLEContextType {
   recordingDuration: number;
   recordedSamplesCount: number;
   recordedChannelsCount: number;
-  startRecording: () => void;
+  lastUpdatedAt: number | null;
+  capabilities: AdapterCapabilities | null;
+  startRecording: (signalIds?: string[]) => void;
   stopRecording: () => void;
   deleteRecording: () => void;
   startNewRecording: () => void;
@@ -175,6 +177,9 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [batteryGuardActive, setBatteryGuardActive] = useState<boolean>(false);
   const [batteryVoltage12V, setBatteryVoltage12V] = useState<number | null>(null);
   const [unsupportedSignals, setUnsupportedSignals] = useState<Set<string>>(new Set());
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
+  const [capabilities, setCapabilities] = useState<AdapterCapabilities | null>(null);
+  const [recordingSignalIds, setRecordingSignalIds] = useState<string[] | null>(null);
 
   // Telemetry Recording State & Refs
   const [isRecording, setIsRecording] = useState<boolean>(false);
@@ -473,6 +478,7 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         if (caps) {
           capabilitiesRef.current = caps;
+          setCapabilities(caps);
           applyScientificRateRecommendation(caps, targetMode, isSimulated);
         }
 
@@ -568,6 +574,7 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       if (caps) {
         capabilitiesRef.current = caps;
+        setCapabilities(caps);
         applyScientificRateRecommendation(caps, connectionType, isSimulated);
       }
       setStatus('connected');
@@ -644,6 +651,10 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .forEach((c) => activeCommandIds.add(c.id));
     }
 
+    if (recordingSignalIds && recordingSignalIds.length > 0) {
+      recordingSignalIds.forEach((id) => activeCommandIds.add(id));
+    }
+
     let commandsToPoll = availableCommands.filter((c) => activeCommandIds.has(c.id));
 
     // If no widgets matched or commands are empty, fall back to core PIDs for the vehicle type
@@ -674,6 +685,18 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       let loopCounter = 0;
       let batchingSupported = true;
       let consecutiveTimeouts = 0;
+      let useFunctionalMode01Header = false;
+
+      const ensureHeader = async (target: string) => {
+        if (target === activeHeaderRef.current || !service) return;
+        if (target.length === 8) {
+          await service.sendCommand(`AT CP ${target.slice(0, 2)}`, 1000);
+          await service.sendCommand(`AT SH ${target.slice(2)}`, 1000);
+        } else {
+          await service.sendCommand(`AT SH ${target}`, 1000);
+        }
+        activeHeaderRef.current = target;
+      };
 
       while (!cancel && runId === pollRunRef.current && isPollingRef.current && service?.isConnected()) {
         loopCounter++;
@@ -737,6 +760,16 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         );
 
         const batchedHandledIds = new Set<string>();
+        let decodedAnyMode01 = false;
+        const protoUpper = (capabilitiesRef.current?.protocol || '').toUpperCase();
+        const is29BitCAN = ['7', '9', 'B', 'C'].includes(protoUpper);
+        const mode01Header = is29BitCAN
+          ? useFunctionalMode01Header
+            ? '18DA10F1'
+            : '18DB33F1'
+          : useFunctionalMode01Header
+            ? '7DF'
+            : '7E0';
 
         if (batchingSupported && mode01Candidates.length >= 2) {
           const batchSlice = mode01Candidates.slice(0, 6);
@@ -744,12 +777,8 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const batchedWireCmd = `01 ${pidsOnly.join(' ')}`;
 
           try {
-            // Ensure header is standard 7E0 (no manual AT CRA; automatic receive handles responses)
-            if (activeHeaderRef.current !== '7E0') {
-              await service.sendCommand('AT SH 7E0', 1000);
-              if (cancel || runId !== pollRunRef.current) break;
-              activeHeaderRef.current = '7E0';
-            }
+            await ensureHeader(mode01Header);
+            if (cancel || runId !== pollRunRef.current) break;
 
             const batchStart = performance.now();
             const batchResp = await service.sendCommand(batchedWireCmd, 1500);
@@ -765,47 +794,52 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             requestTimestampsRef.current = requestTimestampsRef.current.filter((t) => t >= batchCutoff);
 
             if (isUnsupportedResponse(batchResp) || batchResp.includes('?')) {
-              // Adapter or ECU rejected batch query -> revert to single PIDs
               batchingSupported = false;
               addLog('info', '[Clone Notice] Mode 01 batching unsupported, reverting to single PID queries.');
             } else {
-              // Parse each PID from batched response
-              const tokens = batchResp.split(/\s+/).filter((t) => /^[0-9A-Fa-f]{2,3}$/.test(t));
-              const echoIdx = tokens.findIndex((t) => t.toUpperCase() === '41');
+              const payloads = extractPayloads(batchResp);
+              for (const tokens of payloads) {
+                const echoIdx = tokens.findIndex((t) => t.toUpperCase() === '41');
 
-              if (echoIdx !== -1) {
-                let tokenPos = echoIdx + 1;
-                while (tokenPos < tokens.length) {
-                  const pidToken = tokens[tokenPos].toUpperCase();
-                  const expectedLen = MODE_01_PID_LENGTHS[pidToken] || 1;
-                  const matchedCmd = batchSlice.find((c) => c.modePid.slice(2).toUpperCase() === pidToken);
+                if (echoIdx !== -1) {
+                  let tokenPos = echoIdx + 1;
+                  while (tokenPos < tokens.length) {
+                    const pidToken = tokens[tokenPos].toUpperCase();
+                    const expectedLen = MODE_01_PID_LENGTHS[pidToken] || 1;
+                    const matchedCmd = batchSlice.find((c) => c.modePid.slice(2).toUpperCase() === pidToken);
 
-                  if (matchedCmd && tokenPos + expectedLen < tokens.length) {
-                    const dataBytes = tokens
-                      .slice(tokenPos + 1, tokenPos + 1 + expectedLen)
-                      .map((h) => parseInt(h, 16));
+                    if (matchedCmd && tokenPos + expectedLen < tokens.length) {
+                      const dataBytes = tokens
+                        .slice(tokenPos + 1, tokenPos + 1 + expectedLen)
+                        .map((h) => parseInt(h, 16));
 
-                    // Evaluate and publish telemetry point
-                    let parsedVal: number | null = null;
-                    try {
-                      if (matchedCmd.obdbFmt) {
-                        const decoded = decodeOBDbSignal(matchedCmd.obdbFmt, dataBytes);
-                        parsedVal = isNaN(decoded.value) || !isFinite(decoded.value) ? null : decoded.value;
-                      } else {
-                        parsedVal = evaluateFormula(matchedCmd.formula, dataBytes);
+                      let parsedVal: number | null = null;
+                      try {
+                        if (matchedCmd.obdbFmt) {
+                          const decoded = decodeOBDbSignal(matchedCmd.obdbFmt, dataBytes);
+                          parsedVal = isNaN(decoded.value) || !isFinite(decoded.value) ? null : decoded.value;
+                        } else {
+                          parsedVal = evaluateFormula(matchedCmd.formula, dataBytes);
+                        }
+                      } catch {
+                        parsedVal = null;
                       }
-                    } catch {
-                      parsedVal = null;
-                    }
 
-                    if (parsedVal !== null) {
-                      failedSignalCountsRef.current.set(matchedCmd.id, 0);
-                      publishTelemetry(matchedCmd.id, parsedVal);
-                      batchedHandledIds.add(matchedCmd.id);
+                      if (parsedVal !== null) {
+                        failedSignalCountsRef.current.set(matchedCmd.id, 0);
+                        publishTelemetry(matchedCmd.id, parsedVal);
+                        batchedHandledIds.add(matchedCmd.id);
+                        decodedAnyMode01 = true;
+                      }
                     }
+                    tokenPos += 1 + expectedLen;
                   }
-                  tokenPos += 1 + expectedLen;
                 }
+              }
+
+              if (batchedHandledIds.size === 0) {
+                batchingSupported = false;
+                addLog('info', '[Polling] Mode 01 batch returned no decoded PIDs, falling back to single PID queries.');
               }
             }
 
@@ -844,13 +878,10 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
           let cmdDuration = 0;
           try {
-            // Header management (cache active header; only send AT SH when it changes)
-            const targetHeader = cmd.header || '7E0';
-            if (targetHeader !== activeHeaderRef.current) {
-              await service.sendCommand(`AT SH ${targetHeader}`, 1000);
-              if (cancel || runId !== pollRunRef.current) break;
-              activeHeaderRef.current = targetHeader;
-            }
+            const isStdMode01 = /^01[0-9A-Fa-f]{2}$/i.test(cmd.modePid) && (!cmd.header || cmd.header === '7E0');
+            const targetHeader = isStdMode01 ? mode01Header : cmd.header || '7E0';
+            await ensureHeader(targetHeader);
+            if (cancel || runId !== pollRunRef.current) break;
 
             // Standard clean wire command
             const wireCmd = formatWireCommand(cmd.modePid);
@@ -887,6 +918,9 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             if (val !== null) {
               failedSignalCountsRef.current.set(cmd.id, 0);
               publishTelemetry(cmd.id, val);
+              if (/^01[0-9A-Fa-f]{2}$/i.test(cmd.modePid)) {
+                decodedAnyMode01 = true;
+              }
             }
           } catch (err: any) {
             if (err.message && err.message.includes('Timeout')) {
@@ -916,6 +950,10 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const delayNeeded = Math.max(8, Math.round(targetIntervalMs - cmdDuration));
           await new Promise((r) => setTimeout(r, delayNeeded));
           if (cancel || runId !== pollRunRef.current) break;
+        }
+
+        if (mode01Candidates.length > 0 && !decodedAnyMode01) {
+          useFunctionalMode01Header = !useFunctionalMode01Header;
         }
 
         // Small inter-cycle safety delay
@@ -948,6 +986,7 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         recordedSamplesRef.current.push(sample);
       }
 
+      setLastUpdatedAt(now);
       setLiveValues((prev) => {
         const updated = { ...prev, [cmdId]: val };
         widgets.forEach((w, idx) => {
@@ -980,10 +1019,16 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => {
       cancel = true;
     };
-  }, [status, widgets, isDrawerOpen, availableCommands, getActiveService, addLog, disconnect]);
+  }, [status, widgets, isDrawerOpen, recordingSignalIds, availableCommands, getActiveService, addLog, disconnect]);
 
   // Telemetry Recording Controls
-  const startRecording = useCallback(() => {
+  const startRecording = useCallback((signalIds?: string[]) => {
+    if (signalIds && signalIds.length > 0) {
+      setRecordingSignalIds(signalIds);
+      recordedSamplesRef.current = [];
+      recordingStartTimeRef.current = null;
+      currentSnapshotRef.current = {};
+    }
     isRecordingRef.current = true;
     setIsRecording(true);
 
@@ -1119,6 +1164,8 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         recordingDuration,
         recordedSamplesCount,
         recordedChannelsCount,
+        lastUpdatedAt,
+        capabilities,
         startRecording,
         stopRecording,
         deleteRecording,

@@ -211,3 +211,12 @@ export function parseAndValidateCSV(
     totalRows: rawRows.length - 1,
   };
 }
+
+export function generateCsvTemplate(): string {
+  return [
+    REQUIRED_HEADERS.join(','),
+    'Standard OBD-II (J1979),Engine RPM,7E0,010C,((A*256)+B)/4,RPM,0,8000',
+    'Custom,Boost Pressure (PSI),7E0,010B,(A-101)*0.145038,psi,-15,35',
+    'Ford Mustang Mach-E,HV Battery State of Charge,6F5,224801,((A*256)+B)*0.1,%,0,100',
+  ].join('\n');
+}

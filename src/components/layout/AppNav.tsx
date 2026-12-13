@@ -1,71 +1,153 @@
 import React from 'react';
 import {
   IconGauge,
-  IconDatabase,
-  IconBluetooth,
-  IconHelp,
-  type IconProps,
+  IconListDetails,
+  IconDisc,
+  IconAccessPoint,
+  IconHelpCircle,
+  IconDeviceDesktop,
+  IconDeviceMobile,
 } from '@tabler/icons-react';
+import { CanopyLogo } from '../shared/CanopyLogo';
+import { useSettings } from '../../context/SettingsContext';
 
-export type NavTab = 'dashboard' | 'commands' | 'ble' | 'help';
+export type NavTab = 'dashboard' | 'commands' | 'record' | 'connection' | 'help';
 
 interface AppNavProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
+  isRecording?: boolean;
 }
 
-interface NavItemConfig {
-  id: NavTab;
-  label: string;
-  icon: React.ComponentType<IconProps>;
-}
-
-const NAV_ITEMS: NavItemConfig[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: IconGauge },
-  { id: 'commands', label: 'Commands', icon: IconDatabase },
-  { id: 'ble', label: 'Connection', icon: IconBluetooth },
-  { id: 'help', label: 'Help', icon: IconHelp },
+const TABS: Array<{ id: NavTab; label: string; Icon: typeof IconGauge }> = [
+  { id: 'dashboard', label: 'Dashboard', Icon: IconGauge },
+  { id: 'commands', label: 'Commands', Icon: IconListDetails },
+  { id: 'record', label: 'Record', Icon: IconDisc },
+  { id: 'connection', label: 'Connection', Icon: IconAccessPoint },
+  { id: 'help', label: 'Help', Icon: IconHelpCircle },
 ];
 
-export const AppNav: React.FC<AppNavProps> = ({ activeTab, onSelectTab }) => {
+export const AppNav: React.FC<AppNavProps> = ({ activeTab, onSelectTab, isRecording }) => {
+  const { isDesktopLayout, setLayoutMode } = useSettings();
+
+  if (isDesktopLayout) {
+    return (
+      <aside className="canopy-sidebar" aria-label="Primary navigation">
+        <div className="canopy-sidebar-brand">
+          <CanopyLogo size={38} />
+          <div>
+            <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.15 }}>
+              CANopy
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>OBD-II Telemetry</div>
+          </div>
+        </div>
+
+        <nav className="canopy-sidebar-nav">
+          {TABS.map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                onClick={() => onSelectTab(id)}
+                className={`canopy-sidebar-item ${active ? 'is-active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+              >
+                <Icon size={20} stroke={active ? 2.1 : 1.75} />
+                <span style={{ flex: 1 }}>{label}</span>
+                {id === 'record' && isRecording && (
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 999,
+                      backgroundColor: 'var(--critical)',
+                    }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div
+          style={{
+            marginTop: 12,
+            paddingTop: 12,
+            borderTop: '1px solid var(--border)',
+          }}
+        >
+          <button
+            onClick={() => setLayoutMode('mobile')}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              padding: '9px 12px',
+              borderRadius: 10,
+              border: '1px solid var(--border)',
+              backgroundColor: 'var(--elevated)',
+              color: 'var(--text-primary)',
+              fontSize: 12,
+              fontWeight: 500,
+              cursor: 'pointer',
+            }}
+            title="Switch to iOS Mobile layout"
+          >
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <IconDeviceDesktop size={16} color="var(--accent)" />
+              Desktop Mode
+            </span>
+            <span style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600 }}>iOS View</span>
+          </button>
+        </div>
+      </aside>
+    );
+  }
+
   return (
-    <nav className="canopy-nav" aria-label="Main Navigation">
-      <div className="nav-brand">
-        <div className="brand-logo">
-          <svg width="26" height="26" viewBox="0 0 32 32">
-            <rect width="32" height="32" rx="10" fill="#2A2420" />
-            <path d="M7 21 C7 13 13 8 25 8 C25 16 20 21 12 21 Z" fill="#BC9A70" />
-            <circle cx="16" cy="18" r="3" fill="#FFFFFF" />
-            <path d="M16 18 L21 13" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        </div>
-        <div className="brand-text">
-          <span className="brand-title serif-heading">Canopy</span>
-          <span className="brand-subtitle">Telemetry & OBD</span>
-        </div>
-      </div>
-
-      <div className="nav-items-container">
-        {NAV_ITEMS.map((item) => {
-          const isActive = activeTab === item.id;
-          const Icon = item.icon;
-
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`nav-item ${isActive ? 'active' : ''}`}
-              onClick={() => onSelectTab(item.id)}
-              aria-current={isActive ? 'page' : undefined}
-            >
-              <div className="nav-icon-wrapper">
-                <Icon size={20} stroke={isActive ? 2.2 : 1.7} />
-              </div>
-              <span className="nav-label">{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
+    <nav className="canopy-tabbar" aria-label="Primary tabs">
+      {TABS.map(({ id, label, Icon }) => {
+        const active = activeTab === id;
+        return (
+          <button
+            key={id}
+            onClick={() => onSelectTab(id)}
+            className={`canopy-tabbar-item ${active ? 'is-active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+          >
+            <div style={{ position: 'relative', display: 'inline-flex' }}>
+              <Icon size={22} stroke={active ? 2.1 : 1.7} />
+              {id === 'record' && isRecording && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: -2,
+                    right: -4,
+                    width: 7,
+                    height: 7,
+                    borderRadius: 999,
+                    backgroundColor: 'var(--critical)',
+                  }}
+                />
+              )}
+            </div>
+            <span>{label}</span>
+          </button>
+        );
+      })}
+      <button
+        onClick={() => setLayoutMode('desktop')}
+        className="canopy-tabbar-item"
+        title="Switch to Desktop Mode"
+        aria-label="Switch to Desktop Mode"
+        style={{ maxWidth: 54 }}
+      >
+        <IconDeviceMobile size={20} stroke={1.7} />
+        <span>Desktop</span>
+      </button>
     </nav>
   );
 };

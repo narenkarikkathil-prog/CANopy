@@ -1,142 +1,196 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import type { WidgetConfig } from '../types/telemetry';
-import { loadWidgets, saveWidgets } from '../services/storage';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import type { GaugeAccent, OBDCommand, WidgetConfig, WidgetType } from '../types/telemetry';
+import { useVehicle } from './VehicleContext';
 
-const MAX_WIDGETS = 5;
-
-export const DEFAULT_INITIAL_WIDGETS: WidgetConfig[] = [
-  {
-    id: 'widget_soc',
-    slotIndex: 0,
-    type: 'gauge',
-    signalSourceId: 'MACHE_HVBAT_SOC',
-    scaleMin: 0,
-    scaleMax: 100,
-    accentColor: 'neon-green',
-  },
-  {
-    id: 'widget_speed',
-    slotIndex: 1,
-    type: 'lineGraph',
-    signalSourceId: 'MACHE_VSS_HD',
-    scalingMode: 'auto',
-    xAxisWindow: 30,
-    yAxisMin: 0,
-    yAxisMax: 140,
-    accentColor: 'cyan',
-  },
-  {
-    id: 'widget_voltage',
-    slotIndex: 2,
-    type: 'numeric',
-    signalSourceId: 'MACHE_HVBAT_V',
-    accentColor: 'amber',
-  },
-];
+export const MAX_WIDGETS = 8;
 
 interface WidgetContextType {
   widgets: WidgetConfig[];
   maxWidgets: number;
   addWidget: (config: Omit<WidgetConfig, 'id'>) => Promise<void>;
+  addWidgetForCommand: (command: OBDCommand, type?: WidgetType) => Promise<void>;
   updateWidget: (id: string, updates: Partial<WidgetConfig>) => Promise<void>;
   removeWidget: (id: string) => Promise<void>;
+  moveWidget: (fromId: string, toId: string) => Promise<void>;
   reorderSlots: (reordered: WidgetConfig[]) => Promise<void>;
+  clearAllUnitOverrides: () => Promise<void>;
 }
 
 const WidgetContext = createContext<WidgetContextType | null>(null);
 
+function storageKeyForVehicle(vehicleName: string): string {
+  const safe = vehicleName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return `canopy_widgets_${safe || 'default'}`;
+}
+
+function normalizeWidget(w: WidgetConfig, idx: number): WidgetConfig {
+  const rawType = w.type as string;
+  const type: WidgetType = rawType === 'gauge' ? 'gauge' : 'lineGraph';
+  const rawAccent = w.accentColor as string | undefined;
+  const accentColor: GaugeAccent =
+    rawAccent === 'neon-green' || rawAccent === 'green'
+      ? 'green'
+      : rawAccent === 'amber' || rawAccent === 'red' || rawAccent === 'cyan' || rawAccent === 'blue' || rawAccent === 'tan'
+        ? rawAccent
+        : 'tan';
+
+  return {
+    ...w,
+    slotIndex: idx,
+    type,
+    accentColor,
+    precision: w.precision || 'auto',
+    scalingMode: w.scalingMode || 'auto',
+    xAxisWindow: w.xAxisWindow || 60,
+  };
+}
+
+function buildDefaultWidgets(commands: OBDCommand[]): WidgetConfig[] {
+  if (!commands.length) return [];
+  const preferredPids = ['010C', '010D', '0105', '0104', '0111', '0142', '224801', '22480D'];
+  const chosen: OBDCommand[] = [];
+
+  for (const pid of preferredPids) {
+    const match = commands.find(
+      (cmd) => cmd.modePid.toUpperCase() === pid && !chosen.some((c) => c.id === cmd.id)
+    );
+    if (match) chosen.push(match);
+    if (chosen.length >= 6) break;
+  }
+
+  if (chosen.length < 6) {
+    for (const cmd of commands) {
+      if (!chosen.some((c) => c.id === cmd.id)) {
+        chosen.push(cmd);
+        if (chosen.length >= 6) break;
+      }
+    }
+  }
+
+  return chosen.map((cmd, idx) => ({
+    id: `widget_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+    slotIndex: idx,
+    type: idx < 2 ? 'gauge' : 'lineGraph',
+    signalSourceId: cmd.id,
+    precision: 'auto',
+    accentColor: idx === 1 ? 'green' : 'tan',
+    scalingMode: 'auto',
+    xAxisWindow: 60,
+  }));
+}
+
 export const WidgetProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { activeVehicleName, availableCommands } = useVehicle();
   const [widgets, setWidgets] = useState<WidgetConfig[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [loadedVehicle, setLoadedVehicle] = useState<string | null>(null);
+
+  const persist = useCallback(
+    (vehicleName: string, next: WidgetConfig[]) => {
+      try {
+        localStorage.setItem(storageKeyForVehicle(vehicleName), JSON.stringify(next));
+      } catch {}
+    },
+    []
+  );
 
   useEffect(() => {
-    async function init() {
-      const stored = await loadWidgets();
-      if (stored && stored.length > 0) {
-        // Automatically migrate legacy gas widgets (std_rpm, std_coolant) to authentic EV metrics
-        const hasLegacyGasSignals = stored.some(
-          (w) =>
-            w.signalSourceId === 'std_rpm' ||
-            w.signalSourceId === 'std_coolant' ||
-            w.id === 'widget_rpm' ||
-            w.id === 'widget_coolant'
-        );
-        if (hasLegacyGasSignals) {
-          const migrated = stored.map((w) => {
-            if (w.signalSourceId === 'std_rpm' || w.id === 'widget_rpm') {
-              return {
-                ...w,
-                id: 'widget_soc',
-                signalSourceId: 'MACHE_HVBAT_SOC',
-                scaleMin: 0,
-                scaleMax: 100,
-                accentColor: w.accentColor || 'neon-green',
-              };
-            }
-            if (w.signalSourceId === 'std_coolant' || w.id === 'widget_coolant') {
-              return {
-                ...w,
-                id: 'widget_voltage',
-                signalSourceId: 'MACHE_HVBAT_V',
-                accentColor: w.accentColor || 'amber',
-              };
-            }
-            if (w.signalSourceId === 'std_speed') {
-              return {
-                ...w,
-                signalSourceId: 'MACHE_VSS_HD',
-              };
-            }
-            return w;
-          });
-          setWidgets(migrated);
-          await saveWidgets(migrated);
-        } else {
-          setWidgets(stored);
+    if (!activeVehicleName || availableCommands.length === 0) return;
+
+    const validIds = new Set(availableCommands.map((c) => c.id));
+    let next: WidgetConfig[] | null = null;
+
+    try {
+      const raw = localStorage.getItem(storageKeyForVehicle(activeVehicleName));
+      if (raw) {
+        const parsed = JSON.parse(raw) as WidgetConfig[];
+        if (Array.isArray(parsed) && parsed.some((w) => validIds.has(w.signalSourceId))) {
+          next = parsed.slice(0, MAX_WIDGETS).map((w, idx) => normalizeWidget(w, idx));
         }
-      } else {
-        setWidgets(DEFAULT_INITIAL_WIDGETS);
-        await saveWidgets(DEFAULT_INITIAL_WIDGETS);
       }
-      setLoaded(true);
+    } catch {}
+
+    if (!next) {
+      next = buildDefaultWidgets(availableCommands);
+      persist(activeVehicleName, next);
     }
-    init();
-  }, []);
+
+    setWidgets(next);
+    setLoadedVehicle(activeVehicleName);
+  }, [activeVehicleName, availableCommands, persist]);
 
   const addWidget = async (config: Omit<WidgetConfig, 'id'>) => {
     if (widgets.length >= MAX_WIDGETS) {
       throw new Error(`Maximum of ${MAX_WIDGETS} widgets allowed`);
     }
-
     const id = `widget_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    const newWidget: WidgetConfig = {
-      ...config,
-      id,
-    };
+    const next = [...widgets, normalizeWidget({ ...config, id }, widgets.length)];
+    setWidgets(next);
+    persist(activeVehicleName, next);
+  };
 
-    const nextWidgets = [...widgets, newWidget];
-    setWidgets(nextWidgets);
-    await saveWidgets(nextWidgets);
+  const addWidgetForCommand = async (command: OBDCommand, type: WidgetType = 'lineGraph') => {
+    if (widgets.length >= MAX_WIDGETS) return;
+    await addWidget({
+      slotIndex: widgets.length,
+      type,
+      signalSourceId: command.id,
+      precision: 'auto',
+      accentColor: 'tan',
+      scalingMode: 'auto',
+      xAxisWindow: 60,
+    });
   };
 
   const updateWidget = async (id: string, updates: Partial<WidgetConfig>) => {
-    const nextWidgets = widgets.map((w) => (w.id === id ? { ...w, ...updates } : w));
-    setWidgets(nextWidgets);
-    await saveWidgets(nextWidgets);
+    const next = widgets.map((w, idx) =>
+      w.id === id ? normalizeWidget({ ...w, ...updates }, idx) : w
+    );
+    setWidgets(next);
+    persist(activeVehicleName, next);
   };
 
   const removeWidget = async (id: string) => {
-    const remaining = widgets.filter((w) => w.id !== id);
-    // Re-index slots
-    const reindexed = remaining.map((w, idx) => ({ ...w, slotIndex: idx }));
-    setWidgets(reindexed);
-    await saveWidgets(reindexed);
+    const next = widgets
+      .filter((w) => w.id !== id)
+      .map((w, idx) => ({ ...w, slotIndex: idx }));
+    setWidgets(next);
+    persist(activeVehicleName, next);
+  };
+
+  const moveWidget = async (fromId: string, toId: string) => {
+    const fromIdx = widgets.findIndex((w) => w.id === fromId);
+    const toIdx = widgets.findIndex((w) => w.id === toId);
+    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+    const copy = [...widgets];
+    const [moved] = copy.splice(fromIdx, 1);
+    copy.splice(toIdx, 0, moved);
+    const next = copy.map((w, idx) => ({ ...w, slotIndex: idx }));
+    setWidgets(next);
+    persist(activeVehicleName, next);
   };
 
   const reorderSlots = async (reordered: WidgetConfig[]) => {
-    const indexed = reordered.map((w, idx) => ({ ...w, slotIndex: idx }));
-    setWidgets(indexed);
-    await saveWidgets(indexed);
+    const next = reordered.map((w, idx) => ({ ...w, slotIndex: idx }));
+    setWidgets(next);
+    persist(activeVehicleName, next);
+  };
+
+  const clearAllUnitOverrides = async () => {
+    let changed = false;
+    const next = widgets.map((w) => {
+      if (w.unitOverride) {
+        changed = true;
+        return { ...w, unitOverride: null };
+      }
+      return w;
+    });
+    if (changed) {
+      setWidgets(next);
+      persist(activeVehicleName, next);
+    }
   };
 
   return (
@@ -145,12 +199,15 @@ export const WidgetProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         widgets,
         maxWidgets: MAX_WIDGETS,
         addWidget,
+        addWidgetForCommand,
         updateWidget,
         removeWidget,
+        moveWidget,
         reorderSlots,
+        clearAllUnitOverrides,
       }}
     >
-      {loaded ? children : null}
+      {loadedVehicle ? children : null}
     </WidgetContext.Provider>
   );
 };

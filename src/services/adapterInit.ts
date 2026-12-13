@@ -196,9 +196,27 @@ export async function executeAdapterInit(
   try {
     const spResp = await transport.send(`AT SP ${lockedProtocol}`, 1500);
     transport.log('rx', spResp);
-    if (spResp.includes('?') || spResp.includes('ERROR')) {
-      transport.log('info', `AT SP ${lockedProtocol} rejected. Falling back to auto-search...`);
-      lockedProtocol = await detectAndLockProtocol(transport, lockedProtocol);
+    let probeFailed = spResp.includes('?') || spResp.includes('ERROR');
+    if (!probeFailed) {
+      try {
+        transport.log('tx', '0100');
+        const probeResp = await transport.send('0100', 2500);
+        transport.log('rx', probeResp);
+        const upperProbe = probeResp.toUpperCase();
+        probeFailed =
+          !probeResp.trim() ||
+          upperProbe.includes('NO DATA') ||
+          upperProbe.includes('UNABLE') ||
+          upperProbe.includes('ERROR') ||
+          upperProbe.includes('?');
+      } catch {
+        probeFailed = true;
+      }
+    }
+    if (probeFailed) {
+      transport.log('info', `Proto ${lockedProtocol} 0100 probe failed. Running auto-search...`);
+      const detected = await detectAndLockProtocol(transport, lockedProtocol);
+      lockedProtocol = detected || lockedProtocol;
     }
   } catch {
     transport.log('info', 'Protocol selection timed out. Falling back to auto-search...');
