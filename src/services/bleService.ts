@@ -69,6 +69,7 @@ export class BLEService implements OBDTransport {
   private commandTimeoutTimer: any = null;
 
   private capabilities: AdapterCapabilities | null = null;
+  private sendQueue: Promise<unknown> = Promise.resolve();
 
   private onLog: BLELogCallback | null = null;
   private onDisconnectCallback: (() => void) | null = null;
@@ -285,69 +286,75 @@ export class BLEService implements OBDTransport {
    * Flushes input, writes command in 20-byte chunks, awaits '>', strips echo, rejects on timeout.
    */
   public async send(cmd: string, timeoutMs = 2500): Promise<string> {
-    if (!this.txCharacteristic || !this.server?.connected) {
-      throw new Error('Not connected to BLE adapter');
-    }
+    const run = async (): Promise<string> => {
+      if (!this.txCharacteristic || !this.server?.connected) {
+        throw new Error('Not connected to BLE adapter');
+      }
 
-    if (this.pendingRejecter) {
-      clearTimeout(this.commandTimeoutTimer);
-      this.pendingRejecter(new Error('Cancelled by new command'));
-      this.pendingResolver = null;
-      this.pendingRejecter = null;
-      this.pendingCmd = null;
-    }
-
-    this.flush();
-    const cleanCmd = cmd.trim();
-    const formattedCmd = cleanCmd === '' ? '\r' : `${cleanCmd}\r`;
-    const encoder = new TextEncoder();
-    const data = encoder.encode(formattedCmd);
-
-    return new Promise<string>((resolve, reject) => {
-      this.pendingCmd = cleanCmd;
-      this.pendingResolver = resolve;
-      this.pendingRejecter = reject;
-
-      this.commandTimeoutTimer = setTimeout(() => {
+      if (this.pendingRejecter) {
+        clearTimeout(this.commandTimeoutTimer);
+        this.pendingRejecter(new Error('Cancelled by new command'));
         this.pendingResolver = null;
         this.pendingRejecter = null;
         this.pendingCmd = null;
-        reject(new Error(`Timeout (${timeoutMs}ms) waiting for response to "${cmd}"`));
-      }, timeoutMs);
+      }
 
-      const writeData = async () => {
-        const char = this.txCharacteristic as any;
-        const CHUNK_SIZE = 20;
+      this.flush();
+      const cleanCmd = cmd.trim();
+      const formattedCmd = cleanCmd === '' ? '\r' : `${cleanCmd}\r`;
+      const encoder = new TextEncoder();
+      const data = encoder.encode(formattedCmd);
 
-        try {
-          for (let i = 0; i < data.length; i += CHUNK_SIZE) {
-            const chunk = data.slice(i, i + CHUNK_SIZE);
-            const props = char?.properties;
-            if (props?.writeWithoutResponse && typeof char?.writeValueWithoutResponse === 'function') {
-              await char.writeValueWithoutResponse(chunk);
-            } else if (props?.write && typeof char?.writeValueWithResponse === 'function') {
-              await char.writeValueWithResponse(chunk);
-            } else if (typeof char?.writeValue === 'function') {
-              await char.writeValue(chunk);
-            } else if (typeof char?.writeValueWithoutResponse === 'function') {
-              await char.writeValueWithoutResponse(chunk);
-            } else if (typeof char?.writeValueWithResponse === 'function') {
-              await char.writeValueWithResponse(chunk);
-            } else {
-              throw new Error('No write method available on Bluetooth characteristic');
-            }
-          }
-        } catch (writeErr) {
-          clearTimeout(this.commandTimeoutTimer);
+      return new Promise<string>((resolve, reject) => {
+        this.pendingCmd = cleanCmd;
+        this.pendingResolver = resolve;
+        this.pendingRejecter = reject;
+
+        this.commandTimeoutTimer = setTimeout(() => {
           this.pendingResolver = null;
           this.pendingRejecter = null;
           this.pendingCmd = null;
-          reject(writeErr);
-        }
-      };
+          reject(new Error(`Timeout (${timeoutMs}ms) waiting for response to "${cmd}"`));
+        }, timeoutMs);
 
-      writeData();
-    });
+        const writeData = async () => {
+          const char = this.txCharacteristic as any;
+          const CHUNK_SIZE = 20;
+
+          try {
+            for (let i = 0; i < data.length; i += CHUNK_SIZE) {
+              const chunk = data.slice(i, i + CHUNK_SIZE);
+              const props = char?.properties;
+              if (props?.writeWithoutResponse && typeof char?.writeValueWithoutResponse === 'function') {
+                await char.writeValueWithoutResponse(chunk);
+              } else if (props?.write && typeof char?.writeValueWithResponse === 'function') {
+                await char.writeValueWithResponse(chunk);
+              } else if (typeof char?.writeValue === 'function') {
+                await char.writeValue(chunk);
+              } else if (typeof char?.writeValueWithoutResponse === 'function') {
+                await char.writeValueWithoutResponse(chunk);
+              } else if (typeof char?.writeValueWithResponse === 'function') {
+                await char.writeValueWithResponse(chunk);
+              } else {
+                throw new Error('No write method available on Bluetooth characteristic');
+              }
+            }
+          } catch (writeErr) {
+            clearTimeout(this.commandTimeoutTimer);
+            this.pendingResolver = null;
+            this.pendingRejecter = null;
+            this.pendingCmd = null;
+            reject(writeErr);
+          }
+        };
+
+        writeData();
+      });
+    };
+
+    const next = this.sendQueue.then(run, run);
+    this.sendQueue = next.catch(() => undefined);
+    return next;
   }
 
   /**

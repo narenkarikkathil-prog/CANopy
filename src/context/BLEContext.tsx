@@ -235,6 +235,14 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const pollRunRef = useRef<number>(0);
   const availableCommandsRef = useRef(availableCommands);
   availableCommandsRef.current = availableCommands;
+  const widgetsRef = useRef(widgets);
+  widgetsRef.current = widgets;
+  const isDrawerOpenRef = useRef(isDrawerOpen);
+  isDrawerOpenRef.current = isDrawerOpen;
+  const recordingSignalIdsRef = useRef(recordingSignalIds);
+  recordingSignalIdsRef.current = recordingSignalIds;
+  const activeVehicleNameRef = useRef(activeVehicle?.name || '');
+  activeVehicleNameRef.current = activeVehicle?.name || '';
   const unsupportedSignalsRef = useRef<Set<string>>(new Set());
   const failedSignalCountsRef = useRef<Map<string, number>>(new Map());
 
@@ -619,7 +627,7 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [getActiveService, addLog]
   );
 
-  // Fast, Adaptive Polling Loop
+  // Fast, Adaptive Polling Loop (single continuous loop per connection; reads latest widgets/vehicle via refs)
   useEffect(() => {
     if (status !== 'connected') {
       isPollingRef.current = false;
@@ -629,54 +637,44 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isPollingRef.current = true;
     let cancel = false;
 
-    // Reset blacklists and failure counts on fresh polling run
-    unsupportedSignalsRef.current.clear();
-    failedSignalCountsRef.current.clear();
+    const getCommandsToPoll = (): OBDCommand[] => {
+      const cmds = availableCommandsRef.current;
+      const activeCommandIds = new Set<string>();
 
-    // Collect PIDs to poll:
-    // 1. Attached to active widgets
-    // 2. Custom commands if drawer is open
-    const activeCommandIds = new Set<string>();
+      widgetsRef.current.forEach((w, idx) => {
+        const cmd = findCommandForWidget(w, cmds, idx);
+        if (cmd) {
+          activeCommandIds.add(cmd.id);
+        }
+      });
 
-    widgets.forEach((w, idx) => {
-      const cmd = findCommandForWidget(w, availableCommands, idx);
-      if (cmd) {
-        activeCommandIds.add(cmd.id);
+      if (isDrawerOpenRef.current) {
+        cmds.filter((c) => c.isCustom).forEach((c) => activeCommandIds.add(c.id));
       }
-    });
 
-    if (isDrawerOpen) {
-      availableCommands
-        .filter((c) => c.isCustom)
-        .forEach((c) => activeCommandIds.add(c.id));
-    }
+      if (recordingSignalIdsRef.current && recordingSignalIdsRef.current.length > 0) {
+        recordingSignalIdsRef.current.forEach((id) => activeCommandIds.add(id));
+      }
 
-    if (recordingSignalIds && recordingSignalIds.length > 0) {
-      recordingSignalIds.forEach((id) => activeCommandIds.add(id));
-    }
+      let result = cmds.filter((c) => activeCommandIds.has(c.id));
 
-    let commandsToPoll = availableCommands.filter((c) => activeCommandIds.has(c.id));
+      if (result.length === 0) {
+        const isEvVehicle = cmds.some(
+          (c) =>
+            c.id.includes('MACHE') ||
+            c.id.includes('HVBAT') ||
+            c.commandName.toLowerCase().includes('charge') ||
+            c.commandName.toLowerCase().includes('motor')
+        );
+        const starterPids = isEvVehicle
+          ? ['224801', '221505', '22480D', '221E2C']
+          : ['010C', '010D', '0105'];
+        const starterCmds = cmds.filter((c) => starterPids.includes(c.modePid));
+        result = starterCmds.length > 0 ? starterCmds : cmds.slice(0, 3);
+      }
 
-    // If no widgets matched or commands are empty, fall back to core PIDs for the vehicle type
-    // so adapter polling is active, LEDs blink, and live data requests flow!
-    if (commandsToPoll.length === 0) {
-      const isEvVehicle = availableCommands.some(
-        (c) =>
-          c.id.includes('MACHE') ||
-          c.id.includes('HVBAT') ||
-          c.commandName.toLowerCase().includes('charge') ||
-          c.commandName.toLowerCase().includes('motor')
-      );
-      const starterPids = isEvVehicle
-        ? ['224801', '221505', '22480D', '221E2C']
-        : ['010C', '010D', '0105'];
-      const starterCmds = availableCommands.filter((c) => starterPids.includes(c.modePid));
-      commandsToPoll = starterCmds.length > 0 ? starterCmds : availableCommands.slice(0, 3);
-    }
-
-    if (commandsToPoll.length === 0) {
-      return;
-    }
+      return result;
+    };
 
     const pollLoop = async () => {
       const runId = ++pollRunRef.current;
@@ -686,6 +684,10 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       let batchingSupported = true;
       let consecutiveTimeouts = 0;
       let useFunctionalMode01Header = false;
+      let lastVehicleName = activeVehicleNameRef.current;
+
+      unsupportedSignalsRef.current.clear();
+      failedSignalCountsRef.current.clear();
 
       const ensureHeader = async (target: string) => {
         if (target === activeHeaderRef.current || !service) return;
@@ -699,6 +701,22 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
 
       while (!cancel && runId === pollRunRef.current && isPollingRef.current && service?.isConnected()) {
+        if (activeVehicleNameRef.current !== lastVehicleName) {
+          lastVehicleName = activeVehicleNameRef.current;
+          unsupportedSignalsRef.current.clear();
+          setUnsupportedSignals(new Set());
+          failedSignalCountsRef.current.clear();
+          batchingSupported = true;
+          useFunctionalMode01Header = false;
+          activeHeaderRef.current = null;
+        }
+
+        const commandsToPoll = getCommandsToPoll();
+        if (commandsToPoll.length === 0) {
+          await new Promise((r) => setTimeout(r, 150));
+          continue;
+        }
+
         loopCounter++;
 
         // 1. Battery Guard: Check 12V voltage every 30 cycles
@@ -989,8 +1007,8 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setLastUpdatedAt(now);
       setLiveValues((prev) => {
         const updated = { ...prev, [cmdId]: val };
-        widgets.forEach((w, idx) => {
-          const matched = findCommandForWidget(w, availableCommands, idx);
+        widgetsRef.current.forEach((w, idx) => {
+          const matched = findCommandForWidget(w, availableCommandsRef.current, idx);
           if (matched && matched.id === cmdId) {
             if (w.signalSourceId) updated[w.signalSourceId] = val;
             updated[w.id] = val;
@@ -1003,8 +1021,8 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const existing = prev[cmdId] || [];
         const updated = [...existing, { timestamp: now, value: val }].slice(-MAX_HISTORY_POINTS);
         const result = { ...prev, [cmdId]: updated };
-        widgets.forEach((w, idx) => {
-          const matched = findCommandForWidget(w, availableCommands, idx);
+        widgetsRef.current.forEach((w, idx) => {
+          const matched = findCommandForWidget(w, availableCommandsRef.current, idx);
           if (matched && matched.id === cmdId) {
             if (w.signalSourceId) result[w.signalSourceId] = updated;
             result[w.id] = updated;
@@ -1019,7 +1037,7 @@ export const BLEProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => {
       cancel = true;
     };
-  }, [status, widgets, isDrawerOpen, recordingSignalIds, availableCommands, getActiveService, addLog, disconnect]);
+  }, [status, getActiveService, addLog, disconnect]);
 
   // Telemetry Recording Controls
   const startRecording = useCallback((signalIds?: string[]) => {
