@@ -665,31 +665,57 @@ const SocRingGauge: React.FC<{
   color: string;
   isPolling: boolean;
 }> = ({ value, formatted, unit, pct, color, isPolling }) => {
-  const r = 40;
+  const r = 36;
   const c = 2 * Math.PI * r;
-  const dash = c * (pct / 100);
+  const arcLen = c * 0.7;
+  const dash = arcLen * (Math.max(0, Math.min(100, pct)) / 100);
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-      <svg width="96" height="96" viewBox="0 0 96 96">
-        <circle cx="48" cy="48" r={r} fill="none" stroke="var(--track)" strokeWidth="8" />
-        {value !== null && (
+      <div style={{ position: 'relative', width: 92, height: 92, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="92" height="92" viewBox="0 0 92 92" style={{ transform: 'rotate(144deg)' }}>
           <circle
-            cx="48"
-            cy="48"
+            cx="46"
+            cy="46"
             r={r}
             fill="none"
-            stroke={color}
-            strokeWidth="8"
+            stroke="var(--track)"
+            strokeWidth="7"
             strokeLinecap="round"
-            strokeDasharray={`${dash} ${c}`}
-            transform="rotate(-90 48 48)"
-            style={{ transition: 'stroke-dasharray var(--transition)' }}
+            strokeDasharray={`${arcLen} ${c}`}
           />
-        )}
-        <text x="48" y="48" textAnchor="middle" dominantBaseline="central" fill="var(--text)" className="mono tabular-nums" fontSize="16" fontWeight="400">
-          {value !== null ? `${formatted}${unit}` : '—'}
-        </text>
-      </svg>
+          {value !== null && (
+            <circle
+              cx="46"
+              cy="46"
+              r={r}
+              fill="none"
+              stroke={color}
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeDasharray={`${dash} ${c}`}
+              style={{ transition: 'stroke-dasharray 0.18s cubic-bezier(0.22, 1, 0.36, 1)' }}
+            />
+          )}
+        </svg>
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingTop: 4,
+          }}
+        >
+          <span className="mono tabular-nums" style={{ fontSize: 18, fontWeight: 600, color: 'var(--text)', lineHeight: 1.1 }}>
+            {value !== null ? formatted : '—'}
+          </span>
+          {value !== null && unit && (
+            <span style={{ fontSize: 10, color: 'var(--muted)', marginTop: 2 }}>{unit}</span>
+          )}
+        </div>
+      </div>
       {value === null && <WaitingState isPolling={isPolling} />}
     </div>
   );

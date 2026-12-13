@@ -4,6 +4,7 @@ import { VEHICLE_DEFINITIONS } from './data/defaultVehicles';
 import { AppNav, type NavTab } from './features/layout/AppNav';
 import { AtConsoleDrawer } from './features/layout/AtConsoleDrawer';
 import { CommandPalette } from './features/layout/CommandPalette';
+import { GaugeSweepLaunch } from './features/layout/GaugeSweepLaunch';
 import { ShortcutsModal } from './features/layout/ShortcutsModal';
 import { ToastHost } from './features/layout/ToastHost';
 import { TopHeader } from './features/layout/TopHeader';
@@ -55,6 +56,10 @@ export const AppContent: React.FC = () => {
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('popout') === '1';
 
+  const [showLaunchSweep, setShowLaunchSweep] = useState(
+    () => typeof navigator === 'undefined' || !navigator.webdriver
+  );
+
   useEffect(() => {
     applyPlatformClass();
     const unsubConn = initConnection();
@@ -89,6 +94,7 @@ export const AppContent: React.FC = () => {
 
   return (
     <div className="canopy-app-layout">
+      {showLaunchSweep && <GaugeSweepLaunch onFinished={() => setShowLaunchSweep(false)} />}
       {!isFullscreenDash && <AppNav activeTab={activeTab} onSelectTab={setActiveTab} />}
 
       <div className="canopy-main-wrapper">
