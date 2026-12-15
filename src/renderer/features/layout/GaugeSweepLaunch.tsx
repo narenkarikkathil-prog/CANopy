@@ -25,10 +25,19 @@ export const GaugeSweepLaunch: React.FC<GaugeSweepLaunchProps> = ({
   forceFull = false,
   onFinished,
 }) => {
-  const [phase, setPhase] = useState<'sweep' | 'coalesce' | 'wordmark' | 'exit'>('sweep');
-  const [needleDeg, setNeedleDeg] = useState(-135);
+  const [launchMode] = useState<'reduced' | 'short' | 'full'>(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return 'reduced';
+    return shouldPlayFullLaunch(forceFull) ? 'full' : 'short';
+  });
+  const [phase, setPhase] = useState<'sweep' | 'coalesce' | 'wordmark' | 'exit'>(() =>
+    launchMode === 'reduced' ? 'wordmark' : launchMode === 'short' ? 'coalesce' : 'sweep'
+  );
+  const [needleDeg, setNeedleDeg] = useState(() => (launchMode === 'short' ? 45 : -135));
   const [arcProgress, setArcProgress] = useState(0);
-  const [showWordmark, setShowWordmark] = useState(false);
+  const [showWordmark, setShowWordmark] = useState(() => launchMode !== 'full');
   const doneRef = useRef(false);
 
   const finish = () => {
@@ -38,13 +47,7 @@ export const GaugeSweepLaunch: React.FC<GaugeSweepLaunchProps> = ({
   };
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReduced) {
-      setPhase('wordmark');
-      setShowWordmark(true);
+    if (launchMode === 'reduced') {
       const t1 = setTimeout(() => setPhase('exit'), 350);
       const t2 = setTimeout(finish, 650);
       return () => {
@@ -53,11 +56,7 @@ export const GaugeSweepLaunch: React.FC<GaugeSweepLaunchProps> = ({
       };
     }
 
-    const full = shouldPlayFullLaunch(forceFull);
-    if (!full) {
-      setPhase('coalesce');
-      setNeedleDeg(45);
-      setShowWordmark(true);
+    if (launchMode === 'short') {
       const t1 = setTimeout(() => setPhase('exit'), 650);
       const t2 = setTimeout(finish, 950);
       return () => {

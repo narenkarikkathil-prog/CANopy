@@ -84,12 +84,13 @@ export const UPlotChart: React.FC<UPlotChartProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const plotRef = useRef<uPlot | null>(null);
-  const latestEndRef = useRef<number>(Date.now() / 1000);
+  const latestEndRef = useRef<number>(0);
   const latestDataRef = useRef<number[][]>([]);
 
   const extraKey = extraSeries.map((e) => `${e.label}:${e.color}`).join('|');
 
   useEffect(() => {
+    latestEndRef.current = Date.now() / 1000;
     const el = containerRef.current;
     if (!el) return;
 

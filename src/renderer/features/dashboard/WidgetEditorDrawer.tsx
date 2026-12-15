@@ -81,19 +81,26 @@ export const WidgetEditorDrawer: React.FC<WidgetEditorDrawerProps> = ({
   const [valueMapText, setValueMapText] = useState('');
 
   useEffect(() => {
-    if (original) {
-      setDraft(JSON.parse(JSON.stringify(original)) as DesktopWidget);
-      setValueMapText(
-        original.valueMap
-          ? Object.entries(original.valueMap)
-              .map(([k, v]) => `${k}=${v}`)
-              .join('\n')
-          : ''
-      );
-      setSection('general');
-    } else {
-      setDraft(null);
-    }
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (original) {
+        setDraft(JSON.parse(JSON.stringify(original)) as DesktopWidget);
+        setValueMapText(
+          original.valueMap
+            ? Object.entries(original.valueMap)
+                .map(([k, v]) => `${k}=${v}`)
+                .join('\n')
+            : ''
+        );
+        setSection('general');
+      } else {
+        setDraft(null);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [original]);
 
   useEffect(() => {
@@ -146,7 +153,7 @@ export const WidgetEditorDrawer: React.FC<WidgetEditorDrawerProps> = ({
     if (!boundSig) return;
     const firstThresh = draft.thresholds?.[0];
     await addAlertRule({
-      id: `alert-${Date.now()}`,
+      id: `alert-${crypto.randomUUID()}`,
       signalId: boundSig.id,
       signalName: boundSig.commandName,
       operator: firstThresh?.op === '<' || firstThresh?.op === '<=' || firstThresh?.op === '>' || firstThresh?.op === '>=' ? firstThresh.op : '>',

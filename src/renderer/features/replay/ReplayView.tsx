@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CircleDot,
   Download,
@@ -82,22 +82,24 @@ export const ReplayView: React.FC = () => {
   const [markerText, setMarkerText] = useState('');
   const chartBoxRef = useRef<HTMLDivElement | null>(null);
 
-  const refreshRecent = useCallback(async () => {
-    try {
-      const list = await window.canopy?.listRecentLogs();
-      if (Array.isArray(list)) setRecentLogs(list);
-    } catch {
-      // ignore
-    }
-  }, []);
-
   useEffect(() => {
     void fetchLogsDir();
   }, [fetchLogsDir]);
 
   useEffect(() => {
-    void refreshRecent();
-  }, [refreshRecent, loggerStatus.isRecording, logsDir]);
+    let active = true;
+    void (async () => {
+      try {
+        const list = await window.canopy?.listRecentLogs();
+        if (active && Array.isArray(list)) setRecentLogs(list);
+      } catch {
+        // ignore
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [loggerStatus.isRecording, logsDir]);
 
   // Playback timer
   useEffect(() => {

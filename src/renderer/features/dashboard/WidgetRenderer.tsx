@@ -170,8 +170,21 @@ export const WidgetRenderer: React.FC<WidgetRendererProps> = ({
 
   const lastPointTs = rawPoints.length > 0 ? rawPoints[rawPoints.length - 1].t : null;
   const staleAfter = widget.display?.staleAfterSec ?? 0;
+  const [nowSec, setNowSec] = React.useState<number>(0);
+
+  React.useEffect(() => {
+    if (staleAfter <= 0 || lastPointTs === null) return;
+    const tick = () => setNowSec(Date.now() / 1000);
+    const t0 = setTimeout(tick, 0);
+    const id = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(t0);
+      clearInterval(id);
+    };
+  }, [staleAfter, lastPointTs]);
+
   const isStale =
-    staleAfter > 0 && lastPointTs !== null && Date.now() / 1000 - lastPointTs > staleAfter;
+    staleAfter > 0 && lastPointTs !== null && nowSec > 0 && nowSec - lastPointTs > staleAfter;
 
   const showLabel = widget.display?.showLabel ?? true;
   const showUnit = widget.display?.showUnit ?? true;
